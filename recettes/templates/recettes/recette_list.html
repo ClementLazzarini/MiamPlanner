@@ -2,30 +2,76 @@
 
 {% block content %}
 
-    <h1 class="font-bold text-2xl">Mes recettes</h1>
+    <div class="flex flex-col md:flex-row justify-between items-center mb-8">
+        <h1 class="text-3xl font-extrabold text-gray-800 tracking-tight">
+            🍽️ Mes Recettes
+        </h1>
+        <span class="text-sm text-gray-500 bg-gray-200 px-3 py-1 rounded-full mt-2 md:mt-0">
+            {{ object_list|length }} recette{{ object_list|length|pluralize }}
+        </span>
+    </div>
 
-    <section class="grid grid-cols-1 mt-4 md:grid-cols-3 lg:grid-cols-4 gap-6">
+    <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {% for recette in object_list %} 
-        <div class="bg-white rounded-lg shadow-md p-4">
-            <h3 class="text-xl font-semibold mb-2">     
-                <a href="{% url 'recette_detail' pk=recette.pk %}" >
-                        {{ recette.nom }}
-                </a>
-            </h3>
-            <!--  Ingrédients : Poulet, Thym, Romarin, Citron, Ail  -->
-            <p class="text-gray-600 text-sm mb-2">Préparation : {{ recette.temps_preparation }} min | Cuisson : {{ recette.temps_cuisson }}min</p>
-            <p class="text-gray-700 text-sm">{{ recette.ingredients|truncatewords:8 }}</p>
-            <div class="mt-4 flex justify-end space-x-2">
-                <a href="{% url 'recette_modifier' pk=recette.pk %}" class="modify-button">Modifier</a>
-                <a href="{% url 'recette_supprimer' pk=recette.pk %}" class="delete-button">Supprimer</a>
+        
+        <article class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col h-full relative group">
+            
+            <a href="{% url 'recette_detail' pk=recette.pk %}" class="absolute inset-0 z-0"></a>
+
+            <div class="p-6 flex-grow relative z-10 pointer-events-none">
+                <h3 class="text-xl font-bold text-gray-800 mb-2 group-hover:text-indigo-600 transition-colors">     
+                    {{ recette.nom }}
+                </h3>
+
+                {% if recette.tags.all %}
+                <div class="flex flex-wrap gap-2 mb-4">
+                    {% for tag in recette.tags.all %}
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">
+                            #{{ tag.nom }}
+                        </span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <div class="flex items-center space-x-4 text-sm text-gray-500 mb-4">
+                    <div class="flex items-center">
+                        <svg class="w-4 h-4 mr-1 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span>{{ recette.temps_preparation }} min</span>
+                    </div>
+                    <div class="flex items-center">
+                        <svg class="w-4 h-4 mr-1 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z"></path></svg>
+                        <span>{{ recette.temps_cuisson }} min</span>
+                    </div>
+                </div>
+
+                <p class="text-gray-600 text-sm leading-relaxed">
+                    <span class="font-medium text-gray-400 uppercase text-xs">Ingrédients :</span><br>
+                    {{ recette.ingredients|truncatewords:8 }}
+                </p>
             </div>
-        </div>
+
+            <div class="bg-gray-50 p-4 border-t border-gray-100 flex justify-end space-x-3 relative z-20">
+                <a href="{% url 'recette_modifier' pk=recette.pk %}" class="text-sm font-medium text-gray-600 hover:text-indigo-600 px-3 py-1.5 rounded-md hover:bg-white transition-colors border border-transparent hover:border-gray-200">
+                    Modifier
+                </a>
+                <a href="{% url 'recette_supprimer' pk=recette.pk %}" class="text-sm font-medium text-red-500 hover:text-red-700 px-3 py-1.5 rounded-md hover:bg-red-50 transition-colors">
+                    Supprimer
+                </a>
+            </div>
+        </article>
+
         {% empty %}
-        <h2>Tu n'as pas encore ajouté de recette !</h2>
+        <div class="col-span-full flex flex-col items-center justify-center py-20 bg-white rounded-xl border-2 border-dashed border-gray-300 text-center">
+            <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+            <h2 class="text-xl font-semibold text-gray-600 mb-2">C'est un peu vide ici...</h2>
+            <p class="text-gray-500 mb-6">Tu n'as pas encore ajouté de recette !</p>
+            <a href="{% url 'recette_creer' %}" class="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700 transition shadow-lg">
+                Ajouter ma première recette
+            </a>
+        </div>
         {% endfor %}
     </section>
 {% endblock %}
-
 
 {% block alternative_menu %}
 <a href="{% url 'mon_menu' %}" class="flex flex-col items-center text-sm p-2 rounded font-semibold  hover:bg-gray-700">

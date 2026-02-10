@@ -4,10 +4,13 @@ from .models import Recette, Tag
 from .forms import RecetteForm
 from django.shortcuts import render
 from django.utils import timezone
+from django.contrib.admin.views.decorators import staff_member_required
+from django.utils.decorators import method_decorator
 
 # --- Le CRUD ---
 
 # R (Read) - Liste
+@method_decorator(staff_member_required, name='dispatch')
 class RecetteListView(ListView):
     model = Recette
     # Par défaut, Django cherche un template appelé :
@@ -15,12 +18,14 @@ class RecetteListView(ListView):
     # Il envoie la liste dans une variable "object_list"
 
 # R (Read) - Détail
+@method_decorator(staff_member_required, name='dispatch')
 class RecetteDetailView(DetailView):
     model = Recette
     # Par défaut, Django cherche : recettes/recette_detail.html
     # Il envoie la recette dans une variable "object"
 
 # C (Create) - Création
+@method_decorator(staff_member_required, name='dispatch')
 class RecetteCreateView(CreateView):
     model = Recette
     form_class = RecetteForm  # On lui dit d'utiliser notre formulaire
@@ -28,6 +33,7 @@ class RecetteCreateView(CreateView):
     success_url = reverse_lazy('recette_list') # Où aller après succès
 
 # U (Update) - Modification
+@method_decorator(staff_member_required, name='dispatch')
 class RecetteUpdateView(UpdateView):
     model = Recette
     form_class = RecetteForm
@@ -35,6 +41,7 @@ class RecetteUpdateView(UpdateView):
     success_url = reverse_lazy('recette_list')
 
 # D (Delete) - Suppression
+@method_decorator(staff_member_required, name='dispatch')
 class RecetteDeleteView(DeleteView):
     model = Recette
     success_url = reverse_lazy('recette_list')
@@ -75,7 +82,7 @@ def get_random_recipe(criteres):
     
     return recette_choisie
 
-
+@method_decorator(staff_member_required, name='dispatch')
 class GenerateurMenuView(View):
     template_name = 'recettes/generateur.html'
     
@@ -155,7 +162,7 @@ class GenerateurMenuView(View):
         }
         return render(request, self.template_name, contexte)
 
-
+@staff_member_required
 def mon_menu_view(request):
     """Affiche la page qui lira le menu depuis le localStorage."""
     return render(request, 'recettes/mon_menu.html')

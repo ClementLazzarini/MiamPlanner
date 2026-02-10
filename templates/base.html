@@ -1,37 +1,61 @@
 {% load static %}
-{% load tailwind_tags %} <!DOCTYPE html>
+{% load tailwind_tags %}
+<!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}MiamPlanner{% endblock %}</title>
-    
     {% tailwind_css %} 
+    <meta name="theme-color" content="#4f46e5">
 </head>
-<body class="bg-gray-100 font-sans antialiased flex flex-col min-h-screen">
-    <header class="p-4 text-center text-2xl font-semibold shadow-md nav-color">
-        <a href="{% url 'recette_list' %}">MiamPlanner</a>
+
+<body class="bg-gray-50 font-sans antialiased text-gray-800 flex flex-col min-h-screen">
+
+    <header class="bg-white shadow-sm sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+            <a href="{% url 'recette_list' %}" class="text-2xl font-black text-indigo-600 tracking-tighter hover:scale-105 transition-transform">
+                Miam<span class="text-gray-800">Planner</span>
+            </a>
+            
+            <div class="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-700 font-bold text-xs">
+                M
+            </div>
+        </div>
     </header>
-    <main class="w-full max-w-5xl mx-auto flex-grow p-4 mb-20">
+
+    <main class="w-full max-w-5xl mx-auto flex-grow p-4 mb-24 relative">
         {% block content %}
         {% endblock %}
     </main>
 
-    <nav class="fixed bottom-0 w-full nav-color flex justify-around items-center z-10 h-16">
-    {% block alternative_menu %}
-    <a href="{% url 'recette_list' %}" class="flex flex-col items-center text-sm p-2 rounded font-semibold hover:bg-gray-700">
-        Mes recettes
-    </a>
-    {% endblock %}
+    <nav class="fixed bottom-0 w-full bg-white border-t border-gray-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-50 h-20">
+        <div class="max-w-5xl mx-auto relative h-full flex justify-between items-center px-6">
+            
+            <div class="flex-1 flex justify-start">
+                {% block alternative_menu %}
+                <a href="{% url 'recette_list' %}" class="flex flex-col items-center group text-gray-400 hover:text-indigo-600 transition-colors">
+                    <svg class="w-6 h-6 mb-1 group-hover:-translate-y-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                    <span class="text-xs font-semibold">Recettes</span>
+                </a>
+                {% endblock %}
+            </div>
 
-    <a href="{% url 'recette_creer' %}" class="add-button hover:bg-color-white -mt-6 border-4 border-[#f8f8f8]">
-        +
-    </a>
+            <div class="absolute left-1/2 transform -translate-x-1/2 -top-6">
+                <a href="{% url 'recette_creer' %}" class="flex items-center justify-center w-14 h-14 bg-indigo-600 rounded-full shadow-lg hover:bg-indigo-700 hover:scale-110 transition-all duration-300 border-4 border-gray-50 text-white">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                </a>
+            </div>
 
-    <a href="{% url 'generateur' %}" class="flex flex-col items-center text-sm p-2 rounded font-semibold hover:bg-red-700">
-        Générateur
-    </a>
-</nav>
+            <div class="flex-1 flex justify-end">
+                <a href="{% url 'generateur' %}" class="flex flex-col items-center group text-gray-400 hover:text-pink-600 transition-colors">
+                    <svg class="w-6 h-6 mb-1 group-hover:-translate-y-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                    <span class="text-xs font-semibold">Générateur</span>
+                </a>
+            </div>
+
+        </div>
+    </nav>
 
     {% block extra_js %}
     {% endblock extra_js %}
