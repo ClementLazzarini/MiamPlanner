@@ -1,85 +1,111 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <h1 class="font-bold text-2xl">
-        {% if object %}
-            Modifier la recette
-        {% else %}
-            Créer une nouvelle recette
-        {% endif %}
-    </h1>
+<div class="max-w-4xl mx-auto">
+    <div class="flex flex-col md:flex-row justify-between items-center mb-8">
+        <h1 class="text-3xl font-extrabold text-gray-800 tracking-tight">
+            {% if object %}
+                ✏️ Modifier la recette
+            {% else %}
+                ✨ Nouvelle recette
+            {% endif %}
+        </h1>
+    </div>
 
-    <form method="post" class="space-y-6 bg-gray-300 p-8 rounded-lg shadow-md">
+    <form method="post" class="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-gray-100 space-y-6">
         {% csrf_token %}
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
             <div class="md:col-span-2">
-                <label for="{{ form.nom.id_for_label }}" class="block text-sm font-medium text-gray-800">
+                <label for="{{ form.nom.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1">
                     Nom de la recette
                 </label>
-                {{ form.nom }} {{ form.nom.errors }} </div>
+                {{ form.nom }} 
+                {% if form.nom.errors %}
+                    <div class="text-sm text-red-500 mt-1">{{ form.nom.errors }}</div>
+                {% endif %}
+            </div>
 
             <div>
-                <label for="{{ form.temps_preparation.id_for_label }}" class="block text-sm font-medium text-gray-800">
+                <label for="{{ form.temps_preparation.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1">
                     Temps de préparation (min)
                 </label>
                 {{ form.temps_preparation }}
-                {{ form.temps_preparation.errors }}
+                {% if form.temps_preparation.errors %}
+                    <div class="text-sm text-red-500 mt-1">{{ form.temps_preparation.errors }}</div>
+                {% endif %}
             </div>
 
             <div>
-                <label for="{{ form.temps_cuisson.id_for_label }}" class="block text-sm font-medium text-gray-800">
+                <label for="{{ form.temps_cuisson.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1">
                     Temps de cuisson (min)
                 </label>
                 {{ form.temps_cuisson }}
-                {{ form.temps_cuisson.errors }}
+                {% if form.temps_cuisson.errors %}
+                    <div class="text-sm text-red-500 mt-1">{{ form.temps_cuisson.errors }}</div>
+                {% endif %}
             </div>
 
             <div class="md:col-span-2">
-                <label for="{{ form.ingredients.id_for_label }}" class="block text-sm font-medium text-gray-800">
+                <label for="{{ form.ingredients.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1">
                     Ingrédients
                 </label>
                 {{ form.ingredients }}
-                {{ form.ingredients.errors }}
+                {% if form.ingredients.errors %}
+                    <div class="text-sm text-red-500 mt-1">{{ form.ingredients.errors }}</div>
+                {% endif %}
             </div>
 
             <div class="md:col-span-2">
-                <label for="{{ form.etapes.id_for_label }}" class="block text-sm font-medium text-gray-800">
+                <label for="{{ form.etapes.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1">
                     Étapes de préparation
                 </label>
                 {{ form.etapes }}
-                {{ form.etapes.errors }}
+                {% if form.etapes.errors %}
+                    <div class="text-sm text-red-500 mt-1">{{ form.etapes.errors }}</div>
+                {% endif %}
             </div>
 
             <div class="md:col-span-2">
-                <label for="{{ form.lien_source.id_for_label }}" class="block text-sm font-medium text-gray-800">
+                <label for="{{ form.lien_source.id_for_label }}" class="block text-sm font-semibold text-gray-700 mb-1">
                     Lien source (URL)
                 </label>
                 {{ form.lien_source }}
-                {{ form.lien_source.errors }}
+                {% if form.lien_source.errors %}
+                    <div class="text-sm text-red-500 mt-1">{{ form.lien_source.errors }}</div>
+                {% endif %}
             </div>
 
-            <div class="md:col-span-2">
-                <label class="block text-sm font-medium text-gray-800">
+            <div class="md:col-span-2 pt-4">
+                <label class="block text-sm font-semibold text-gray-700 mb-3">
                     Tags
                 </label>
-                <div class="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+                <div class="flex flex-wrap gap-3">
                     {% for tag_choice in form.tags %}
-                    <div class="flex items-center">
-                        {{ tag_choice.tag }} <label for="{{ tag_choice.id_for_label }}" class="ml-2 text-sm text-gray-600">
+                    <div class="flex items-center bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-md hover:bg-indigo-100 transition-colors cursor-pointer">
+                        {{ tag_choice.tag }} 
+                        <label for="{{ tag_choice.id_for_label }}" class="ml-2 text-sm font-medium text-indigo-700 cursor-pointer">
                             {{ tag_choice.choice_label }}
                         </label>
                     </div>
                     {% endfor %}
                 </div>
-                {{ form.tags.errors }}
+                {% if form.tags.errors %}
+                    <div class="text-sm text-red-500 mt-1">{{ form.tags.errors }}</div>
+                {% endif %}
             </div>
 
-        </div> <div class="flex justify-between space-x-4">
-            <a href="{% url 'recette_list' %}" class="rounded bg-blue-600 p-4 text-white font-bold w-5/12 text-center">Annuler</a>
-            <button type="submit" class="rounded bg-green-600 p-4 text-white font-bold w-5/12 text-center">Enregistrer</button>
+        </div> 
+        
+        <div class="flex justify-end space-x-4 pt-6 mt-6 border-t border-gray-100">
+            <a href="{% url 'recette_list' %}" class="px-6 py-2.5 rounded-lg text-sm font-medium text-gray-600 bg-white border border-gray-300 hover:bg-gray-50 hover:text-gray-900 transition-colors">
+                Annuler
+            </a>
+            <button type="submit" class="px-6 py-2.5 rounded-lg text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 shadow-md transition-all">
+                Enregistrer
+            </button>
         </div>
     </form>
-
+</div>
 {% endblock %}

@@ -7,32 +7,33 @@ class RecetteForm(forms.ModelForm):
         # On dit au formulaire quels champs on veut
         fields = ['nom', 'temps_preparation', 'temps_cuisson', 'ingredients', 'etapes', 'tags', 'lien_source']
 
-        # Par défaut, les tags s'affichent mal.
+        input_classes = 'w-full bg-white border border-gray-300 text-gray-900 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 shadow-sm transition-colors'
+
         # Ceci les transforme en jolies cases à cocher.
         widgets = {
-            # On définit une classe CSS standard pour les inputs
             'nom': forms.TextInput(attrs={
-                'class': 'bg-white mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm'
+                'class': input_classes, 
+                'placeholder': 'Ex: Tarte aux pommes'
             }),
             'temps_preparation': forms.NumberInput(attrs={
-                'class': 'bg-white mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm'
+                'class': input_classes
             }),
             'temps_cuisson': forms.NumberInput(attrs={
-                'class': 'bg-white mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm'
+                'class': input_classes
             }),
             'ingredients': forms.Textarea(attrs={
-                'class': 'bg-white mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm',
-                'rows': 5
+                'class': input_classes, 
+                'rows': 4,
+                'placeholder': '- 3 pommes\n- 1 pâte brisée...'
             }),
             'etapes': forms.Textarea(attrs={
-                'class': 'bg-white mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm',
-                'rows': 8
+                'class': input_classes, 
+                'rows': 4
             }),
             'lien_source': forms.URLInput(attrs={
-                'class': 'bg-white mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm'
+                'class': input_classes,
+                'placeholder': 'https://...'
             }),
             
-            # Pour les tags, on garde le widget de base
-            # car tu le styles manuellement dans le template (ce qui est la bonne méthode)
             'tags': forms.CheckboxSelectMultiple,
         }
