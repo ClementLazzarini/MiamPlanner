@@ -7,9 +7,9 @@
         {{ menu_simple_json|json_script:"menu-data-to-save" }}
     {% endif %}
 
-    <div class="text-center mb-8">
-        <h1 class="text-3xl font-extrabold text-gray-800 tracking-tight">Générateur de Menu</h1>
-        <p class="text-gray-500 text-sm mt-2">Configure ta semaine et laisse la magie opérer ✨</p>
+    <div class="text-center mb-10 mt-4">
+        <h1 class="text-4xl font-black text-gray-800 tracking-tight mb-3">Générateur de Menu</h1>
+        <p class="text-gray-500 text-base">Configure ta semaine et laisse la magie opérer ✨</p>
     </div>
 
     <form method="POST" action="{% url 'generateur' %}" class="space-y-8" data-redirect-url="{% url 'mon_menu' %}">
@@ -18,40 +18,48 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
             {% for jour_nom in jours_liste %}
             
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
+            <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow duration-300 border border-gray-100 overflow-hidden flex flex-col">
                 
-                <div class="bg-indigo-50 px-4 py-3 border-b border-indigo-100 flex justify-between items-center">
-                    <h2 class="font-bold text-indigo-900 text-lg">{{ jour_nom }}</h2>
+                <div class="bg-indigo-50/50 px-5 py-4 border-b border-indigo-100/50 flex justify-between items-center">
+                    <h2 class="font-bold text-indigo-900 text-lg uppercase tracking-wide">{{ jour_nom }}</h2>
                 </div>
 
-                <div class="divide-y divide-gray-100">
+                <div class="divide-y divide-gray-50">
                     {% for repas_nom in repas_liste %}
                         {% with repas_id=jour_nom|lower|add:"_"|add:repas_nom|lower %}
                         
-                        <div class="p-4 hover:bg-gray-50 transition-colors">
-                            <div class="flex items-center justify-between mb-3">
-                                <div class="flex items-center space-x-2">
+                        <div x-data="{ generer: false }" class="p-5 hover:bg-gray-50/50 transition-colors">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
                                     {% if repas_nom == 'Midi' %}
-                                        <span class="text-orange-400 bg-orange-100 p-1 rounded-md">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                                        <span class="text-orange-500 bg-orange-50 p-2 rounded-xl shadow-sm">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
                                         </span>
                                     {% else %}
-                                        <span class="text-indigo-400 bg-indigo-100 p-1 rounded-md">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                                        <span class="text-indigo-500 bg-indigo-50 p-2 rounded-xl shadow-sm">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
                                         </span>
                                     {% endif %}
-                                    <span class="font-semibold text-gray-700 text-sm">{{ repas_nom }}</span>
+                                    <span class="font-bold text-gray-700">{{ repas_nom }}</span>
                                 </div>
 
                                 <label class="inline-flex items-center cursor-pointer">
-                                    <input type="checkbox" name="{{ repas_id }}_idee" id="{{ repas_id }}_idee" class="sr-only peer">
-                                    <div class="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-indigo-300 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
-                                    <span class="ml-2 text-xs font-medium text-gray-500 peer-checked:text-indigo-600">Générer</span>
+                                    <input type="checkbox" name="{{ repas_id }}_idee" id="{{ repas_id }}_idee" x-model="generer" class="sr-only peer">
+                                    <div class="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-indigo-300 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600 shadow-inner"></div>
+                                    <span class="ml-3 text-sm font-semibold text-gray-400 peer-checked:text-indigo-600 transition-colors">Générer</span>
                                 </label>
                             </div>
 
-                            <div class="mt-2">
-                                <p class="text-xs text-gray-400 mb-2 font-medium uppercase tracking-wider">Filtres (Optionnel)</p>
+                            <div x-show="generer" 
+                                 x-transition:enter="transition ease-out duration-200"
+                                 x-transition:enter-start="opacity-0 -translate-y-2"
+                                 x-transition:enter-end="opacity-100 translate-y-0"
+                                 class="mt-4 pt-4 border-t border-gray-100" 
+                                 style="display: none;">
+                                <p class="text-[11px] text-gray-400 mb-3 font-bold uppercase tracking-widest flex items-center gap-2">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
+                                    Filtres optionnels
+                                </p>
                                 <div class="flex flex-wrap gap-2">
                                     {% for tag in tous_les_tags %}
                                     <label class="cursor-pointer select-none">
@@ -63,7 +71,7 @@
                                                 checked
                                             {% endif %}>
                                         
-                                        <span class="inline-block px-2.5 py-1 text-xs rounded-full border border-gray-200 text-gray-500 bg-white hover:bg-gray-50 transition-all peer-checked:bg-indigo-100 peer-checked:text-indigo-700 peer-checked:border-indigo-200 peer-checked:font-semibold">
+                                        <span class="inline-block px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 text-gray-500 bg-white hover:bg-gray-50 transition-all peer-checked:bg-indigo-50 peer-checked:text-indigo-700 peer-checked:border-indigo-300 peer-checked:shadow-sm">
                                             {{ tag.nom }}
                                         </span>
                                     </label>
@@ -72,13 +80,15 @@
                             </div>
                         </div>
                         {% endwith %}
-                    {% endfor %} </div>
+                    {% endfor %} 
+                </div>
             </div>
-            {% endfor %} </div>
+            {% endfor %} 
+        </div>
 
-        <div class="sticky bottom-24 z-30 flex justify-center pb-4 pt-2 pointer-events-none">
-            <button type="submit" class="pointer-events-auto generate-button bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-lg px-8 py-3 rounded-full shadow-lg hover:shadow-xl hover:scale-105 transition-all transform flex items-center gap-2">
-                <svg class="w-5 h-5 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+        <div class="sticky bottom-24 z-30 flex justify-center pb-4 pt-6 pointer-events-none">
+            <button type="submit" class="pointer-events-auto bg-gray-900 text-white font-bold text-lg px-8 py-4 rounded-2xl shadow-xl hover:shadow-2xl hover:-translate-y-1 hover:bg-indigo-600 active:translate-y-0 transition-all duration-300 flex items-center gap-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
                 Générer mon menu !
             </button>
         </div>
