@@ -1,54 +1,132 @@
 {% extends "base.html" %}
-{% load static %}
+
+{% block title %}Mon menu · MiamPlanner{% endblock %}
 
 {% block content %}
 
     <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
-        <div>
+        <div class="text-center md:text-left">
             <h1 class="text-3xl font-extrabold text-gray-800 tracking-tight">
                 📅 Mon Menu Semainier
             </h1>
-            <p id="menu-date-info" class="text-sm text-gray-500 mt-1">
-                Bon appétit !
+            <p class="text-sm text-gray-500 mt-1">
+                {% if menu %}Généré le {{ menu.cree_le|date:"l j F à H:i" }} · Bon appétit !{% else %}Bon appétit !{% endif %}
             </p>
         </div>
 
-        <button id="btn-reset-menu" class="text-sm text-red-500 bg-red-50 hover:bg-red-100 px-4 py-2 rounded-lg font-medium transition-colors border border-red-100 flex items-center">
-            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-            Effacer mon menu
-        </button>
+        {% if jours %}
+        <div class="flex flex-wrap justify-center gap-2">
+            <a href="{% url 'liste_courses' %}" class="text-sm text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-4 py-2 rounded-lg font-medium transition-colors border border-emerald-100 flex items-center">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                Liste de courses
+            </a>
+            <a href="{% url 'generateur' %}" class="text-sm text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-4 py-2 rounded-lg font-medium transition-colors border border-indigo-100 flex items-center">
+                ✨ Regénérer
+            </a>
+            <form method="post" action="{% url 'menu_effacer' %}" onsubmit="return confirm('Veux-tu vraiment effacer ton menu de la semaine ?');">
+                {% csrf_token %}
+                <button type="submit" class="text-sm text-red-500 bg-red-50 hover:bg-red-100 px-4 py-2 rounded-lg font-medium transition-colors border border-red-100 flex items-center cursor-pointer">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    Effacer
+                </button>
+            </form>
+        </div>
+        {% endif %}
     </div>
 
-    <div id="menu-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        
-        {% for i in "123" %} 
-        <div class="animate-pulse bg-white rounded-xl shadow-sm border border-gray-100 p-4 h-64 flex flex-col justify-between">
-            <div class="h-6 bg-gray-200 rounded w-1/3 mb-4"></div> <div class="space-y-3">
-                <div class="h-4 bg-gray-200 rounded w-full"></div>
-                <div class="h-4 bg-gray-200 rounded w-5/6"></div>
+    {% if jours %}
+    <p class="text-xs text-gray-400 mb-4 text-center md:text-left">
+        🔄 tire une autre recette · ✏️ choisis-la toi-même
+    </p>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for jour in jours %}
+        <article id="jour-{{ jour.numero }}" class="scroll-mt-24 bg-white rounded-xl shadow-sm border overflow-hidden flex flex-col hover:shadow-md transition-shadow h-full {% if jour.numero == aujourd_hui %}border-indigo-300 ring-2 ring-indigo-200{% else %}border-gray-100{% endif %}">
+            <div class="bg-indigo-50 px-4 py-3 border-b border-indigo-100 flex justify-between items-center">
+                <h2 class="font-bold text-indigo-900 text-lg flex items-center gap-2">
+                    {{ jour.nom }}
+                    {% if jour.numero == aujourd_hui %}<span class="text-[10px] uppercase tracking-wider font-bold text-white bg-indigo-600 px-2 py-0.5 rounded-full">Aujourd'hui</span>{% endif %}
+                </h2>
+                <span class="text-xs font-semibold text-indigo-400 bg-white px-2 py-1 rounded-full border border-indigo-100">
+                    {{ jour.nb_recettes }} repas
+                </span>
             </div>
-            <div class="mt-4 space-y-3">
-                <div class="h-4 bg-gray-200 rounded w-full"></div>
-                <div class="h-4 bg-gray-200 rounded w-4/6"></div>
+
+            <div class="p-4 flex flex-col divide-y divide-gray-100">
+                {% for repas in jour.repas %}
+                <div x-data="{ edition: false }" class="py-3 first:pt-0 last:pb-0">
+                    <div class="flex items-start gap-3">
+                        {% include "recettes/_icone_moment.html" with code=repas.moment.code taille="w-4 h-4" %}
+                        <div class="min-w-0 flex-1">
+                            <span class="text-xs font-bold text-gray-400 uppercase tracking-wide">{{ repas.moment.libelle }}</span>
+                            {% if repas.recette %}
+                                <a href="{% url 'recette_detail' pk=repas.recette.pk %}" class="block text-indigo-600 hover:text-indigo-800 font-semibold hover:underline transition-colors truncate" title="{{ repas.recette.nom }}">
+                                    {{ repas.recette.nom }}
+                                </a>
+                            {% else %}
+                                <span class="block text-red-400 text-sm italic font-medium">
+                                    Aucune recette trouvée{% if repas.filtres %} (tags : {{ repas.filtres }}){% endif %}
+                                </span>
+                            {% endif %}
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <form method="post" action="{% url 'repas_modifier' pk=repas.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="relancer">
+                                <button type="submit" title="Tirer une autre recette" aria-label="Tirer une autre recette pour {{ jour.nom }} {{ repas.moment.libelle }}"
+                                        class="w-8 h-8 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 flex items-center justify-center transition-colors cursor-pointer">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                </button>
+                            </form>
+                            <button type="button" @click="edition = !edition" :class="edition && 'text-indigo-600 bg-indigo-50'" title="Choisir la recette" aria-label="Choisir la recette pour {{ jour.nom }} {{ repas.moment.libelle }}"
+                                    class="w-8 h-8 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 flex items-center justify-center transition-colors cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div x-show="edition" x-transition.opacity style="display: none;" class="mt-3 pl-11 space-y-2">
+                        <form method="post" action="{% url 'repas_modifier' pk=repas.pk %}" class="flex gap-2">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="choisir">
+                            <select name="recette" required aria-label="Recette pour {{ jour.nom }} {{ repas.moment.libelle }}"
+                                    class="flex-1 min-w-0 bg-gray-50 border border-gray-200 text-gray-800 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 p-2 text-sm">
+                                <option value="">Choisir une recette…</option>
+                                {% if repas.choix_adaptes %}
+                                <optgroup label="Adaptées au {{ repas.moment.libelle|lower }}">
+                                    {% for r in repas.choix_adaptes %}<option value="{{ r.pk }}" {% if r.pk == repas.recette_id %}selected{% endif %}>{{ r.nom }}</option>{% endfor %}
+                                </optgroup>
+                                {% endif %}
+                                {% if repas.choix_autres %}
+                                <optgroup label="Autres recettes">
+                                    {% for r in repas.choix_autres %}<option value="{{ r.pk }}" {% if r.pk == repas.recette_id %}selected{% endif %}>{{ r.nom }}</option>{% endfor %}
+                                </optgroup>
+                                {% endif %}
+                            </select>
+                            <button type="submit" class="px-3 py-2 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer">OK</button>
+                        </form>
+                        <form method="post" action="{% url 'repas_modifier' pk=repas.pk %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="retirer">
+                            <button type="submit" class="text-xs text-red-500 hover:text-red-700 hover:underline cursor-pointer">Retirer ce repas du menu</button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
             </div>
-        </div>
+        </article>
         {% endfor %}
-        
     </div>
-
-    <div id="empty-state" class="hidden flex-col items-center justify-center py-20 text-center">
+    {% else %}
+    <div class="flex flex-col items-center justify-center py-20 text-center">
         <div class="bg-indigo-50 p-6 rounded-full mb-4">
-            <svg class="w-12 h-12 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+            <svg class="w-12 h-12 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
         </div>
-        <h3 class="text-xl font-bold text-gray-800">Ton menu est vide !</h3>
+        <h2 class="text-xl font-bold text-gray-800">Ton menu est vide !</h2>
         <p class="text-gray-500 mb-6 max-w-sm">Tu n'as pas encore généré de repas pour cette semaine.</p>
         <a href="{% url 'generateur' %}" class="bg-indigo-600 text-white px-6 py-3 rounded-full shadow-lg hover:bg-indigo-700 hover:shadow-xl transition-all font-semibold">
             Aller au Générateur ✨
         </a>
     </div>
+    {% endif %}
 
 {% endblock %}
-
-{% block extra_js %}
-    <script src="{% static 'js/mon_menu.js' %}"></script>
-{% endblock extra_js %}

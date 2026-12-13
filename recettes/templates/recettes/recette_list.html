@@ -1,30 +1,68 @@
 {% extends "base.html" %}
 
+{% block title %}Mes recettes · MiamPlanner{% endblock %}
+
 {% block content %}
 
-    <div class="flex flex-col md:flex-row justify-between items-center mb-8">
+    <div class="flex flex-col md:flex-row justify-between items-center mb-6">
         <h1 class="text-3xl font-extrabold text-gray-800 tracking-tight">
             🍽️ Mes Recettes
         </h1>
         <span class="text-sm text-gray-500 bg-gray-200 px-3 py-1 rounded-full mt-2 md:mt-0">
-            {{ object_list|length }} recette{{ object_list|length|pluralize }}
+            {% if filtres_actifs %}{{ recettes|length }} sur {{ total_recettes }}{% else %}{{ recettes|length }} recette{{ recettes|length|pluralize }}{% endif %}
         </span>
     </div>
 
+    {% if total_recettes %}
+    <form method="get" class="bg-white rounded-xl shadow-sm border border-gray-100 p-3 mb-8 flex flex-col md:flex-row gap-3" role="search">
+        <div class="relative flex-1">
+            <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            <input type="search" name="q" value="{{ q }}" placeholder="Rechercher un nom ou un ingrédient…" aria-label="Rechercher"
+                   class="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block pl-9 p-2.5 text-sm">
+        </div>
+        <div class="flex gap-3">
+            <select name="moment" aria-label="Filtrer par moment" onchange="this.form.requestSubmit()"
+                    class="flex-1 md:flex-none bg-gray-50 border border-gray-200 text-gray-700 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 p-2.5 text-sm">
+                <option value="">Tous les moments</option>
+                {% for moment in moments %}
+                <option value="{{ moment.code }}" {% if moment.code == moment_actif %}selected{% endif %}>{{ moment.libelle }}</option>
+                {% endfor %}
+            </select>
+            {% if tags %}
+            <select name="tag" aria-label="Filtrer par tag" onchange="this.form.requestSubmit()"
+                    class="flex-1 md:flex-none bg-gray-50 border border-gray-200 text-gray-700 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 p-2.5 text-sm">
+                <option value="">Tous les tags</option>
+                {% for tag in tags %}
+                <option value="{{ tag.pk }}" {% if tag.pk|stringformat:"s" == tag_actif %}selected{% endif %}>#{{ tag.nom }}</option>
+                {% endfor %}
+            </select>
+            {% endif %}
+            {% if filtres_actifs %}
+            <a href="{% url 'recette_list' %}" class="flex items-center px-3 text-sm font-medium text-gray-500 hover:text-indigo-600 whitespace-nowrap">Effacer</a>
+            {% endif %}
+        </div>
+    </form>
+    {% endif %}
+
     <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {% for recette in object_list %} 
+        {% for recette in recettes %}
         
         <article class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col h-full relative group">
             
-            <a href="{% url 'recette_detail' pk=recette.pk %}" class="absolute inset-0 z-0"></a>
+            <a href="{% url 'recette_detail' pk=recette.pk %}" class="absolute inset-0 z-0" aria-label="Voir {{ recette.nom }}"></a>
 
             <div class="p-6 flex-grow relative z-10 pointer-events-none">
-                <h3 class="text-xl font-bold text-gray-800 mb-2 group-hover:text-indigo-600 transition-colors">     
+                <h3 class="text-xl font-bold text-gray-800 mb-2 group-hover:text-indigo-600 transition-colors">
                     {{ recette.nom }}
                 </h3>
 
-                {% if recette.tags.all %}
+                {% if recette.moments.all or recette.tags.all %}
                 <div class="flex flex-wrap gap-2 mb-4">
+                    {% for moment in recette.moments.all %}
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-100">
+                            {{ moment.libelle }}
+                        </span>
+                    {% endfor %}
                     {% for tag in recette.tags.all %}
                         <span class="text-xs font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">
                             #{{ tag.nom }}
@@ -46,7 +84,7 @@
 
                 <p class="text-gray-600 text-sm leading-relaxed">
                     <span class="font-medium text-gray-400 uppercase text-xs">Ingrédients :</span><br>
-                    {{ recette.ingredients|truncatewords:8 }}
+                    {{ recette.liste_ingredients|slice:":4"|join:", " }}{% if recette.liste_ingredients|length > 4 %}…{% endif %}
                 </p>
             </div>
 
@@ -61,6 +99,13 @@
         </article>
 
         {% empty %}
+        {% if filtres_actifs %}
+        <div class="col-span-full flex flex-col items-center justify-center py-16 bg-white rounded-xl border-2 border-dashed border-gray-300 text-center">
+            <h2 class="text-xl font-semibold text-gray-600 mb-2">Aucune recette ne correspond</h2>
+            <p class="text-gray-500 mb-6">Essaie un autre mot ou retire un filtre.</p>
+            <a href="{% url 'recette_list' %}" class="text-indigo-600 font-semibold hover:underline">Voir toutes les recettes</a>
+        </div>
+        {% else %}
         <div class="col-span-full flex flex-col items-center justify-center py-20 bg-white rounded-xl border-2 border-dashed border-gray-300 text-center">
             <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
             <h2 class="text-xl font-semibold text-gray-600 mb-2">C'est un peu vide ici...</h2>
@@ -69,12 +114,7 @@
                 Ajouter ma première recette
             </a>
         </div>
+        {% endif %}
         {% endfor %}
     </section>
-{% endblock %}
-
-{% block alternative_menu %}
-<a href="{% url 'mon_menu' %}" class="flex flex-col items-center text-sm p-2 rounded font-semibold  hover:text-white hover:bg-indigo-600">
-    Mon menu
-</a>
 {% endblock %}

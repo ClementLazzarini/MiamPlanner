@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Liste de courses · MiamPlanner{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto" {% if articles %}x-data="listeCourses('{{ menu.pk }}')"{% endif %}>
+
+    <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+        <div class="text-center md:text-left">
+            <h1 class="text-3xl font-extrabold text-gray-800 tracking-tight">🛒 Liste de courses</h1>
+            <p class="text-sm text-gray-500 mt-1">
+                {% if articles %}
+                    <span x-text="restants"></span> article(s) à prendre sur {{ articles|length }}
+                {% else %}
+                    Calculée à partir de ton menu de la semaine.
+                {% endif %}
+            </p>
+        </div>
+        <a href="{% url 'mon_menu' %}" class="text-sm text-gray-500 hover:text-indigo-600">← Retour au menu</a>
+    </div>
+
+    {% if articles %}
+    <div class="flex flex-wrap gap-2 mb-4">
+        <button type="button" @click="copier()" class="text-sm font-medium px-4 py-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors cursor-pointer">
+            <span x-show="!copie">📋 Copier la liste</span>
+            <span x-show="copie" style="display: none;">✅ Copiée !</span>
+        </button>
+        <button type="button" x-show="partageDispo" style="display: none;" @click="partager()" class="text-sm font-medium px-4 py-2 rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer">
+            📤 Partager
+        </button>
+        <button type="button" x-show="coches.length" style="display: none;" @click="toutDecocher()" class="text-sm font-medium px-4 py-2 rounded-lg text-gray-500 hover:text-gray-800 transition-colors cursor-pointer">
+            Tout décocher
+        </button>
+    </div>
+
+    <ul class="bg-white rounded-xl shadow-sm border border-gray-100 divide-y divide-gray-100">
+        {% for article in articles %}
+        <li data-article="{{ article.cle }}" data-texte="{% if article.nb > 1 %}{{ article.texte }} (×{{ article.nb }}){% else %}{{ article.texte }}{% endif %}">
+            <label class="flex items-start gap-3 px-4 py-3 cursor-pointer hover:bg-gray-50 transition-colors">
+                <input type="checkbox" class="mt-1 w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                       :checked="estCoche('{{ article.cle|escapejs }}')" @change="basculer('{{ article.cle|escapejs }}')">
+                <span class="flex-1" :class="estCoche('{{ article.cle|escapejs }}') && 'line-through text-gray-400'">
+                    <span class="font-medium">{{ article.texte }}</span>
+                    {% if article.nb > 1 %}<span class="ml-1 text-xs font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">×{{ article.nb }}</span>{% endif %}
+                    <span class="block text-xs text-gray-400">{{ article.recettes|join:", " }}</span>
+                </span>
+            </label>
+        </li>
+        {% endfor %}
+    </ul>
+
+    {% if sans_ingredients %}
+    <p class="text-xs text-gray-400 mt-4">
+        Sans ingrédients renseignés :
+        {% for recette in sans_ingredients %}<a href="{% url 'recette_modifier' pk=recette.pk %}" class="underline hover:text-indigo-600">{{ recette.nom }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+    </p>
+    {% endif %}
+
+    {% else %}
+    <div class="flex flex-col items-center justify-center py-16 text-center bg-white rounded-xl border-2 border-dashed border-gray-200">
+        <h2 class="text-xl font-bold text-gray-800 mb-2">Rien à acheter pour l'instant</h2>
+        <p class="text-gray-500 mb-6 max-w-sm">
+            {% if menu %}Les recettes de ton menu n'ont pas d'ingrédients renseignés.{% else %}Génère d'abord ton menu de la semaine.{% endif %}
+        </p>
+        <a href="{% url 'generateur' %}" class="bg-indigo-600 text-white px-6 py-3 rounded-full shadow-lg hover:bg-indigo-700 transition-all font-semibold">
+            Aller au Générateur ✨
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'js/liste_courses.js' %}"></script>
+{% endblock extra_js %}

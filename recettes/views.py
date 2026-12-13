@@ -1,154 +1,342 @@
-from django.contrib.auth.mixins import UserPassesTestMixin
-from django.contrib.admin.views.decorators import staff_member_required
-from django.urls import reverse_lazy, reverse
-from django.utils import timezone
-from django.shortcuts import render
-from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView, View
+import re
+import unicodedata
+from itertools import groupby
 
-from .models import Recette, Tag
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.messages.views import SuccessMessageMixin
+from django.db import transaction
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse, reverse_lazy
+from django.utils import timezone
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView, View
+
 from .forms import RecetteForm
+from .models import Menu, Moment, Recette, Repas, Tag
 
 # --- Mixins ---
 
-class StaffRequiredMixin(UserPassesTestMixin):
+
+class StaffRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     """
-    Mixin réutilisable pour restreindre l'accès aux vues basées sur les classes (CBV).
-    Remplace l'utilisation répétitive du décorateur @method_decorator.
+    Réserve la vue aux comptes « staff ».
+    Visiteur non connecté -> page de connexion ; connecté sans droits -> 403.
     """
+
     def test_func(self):
-        return self.request.user.is_staff # type: ignore
+        return self.request.user.is_staff  # type: ignore[union-attr]
+
 
 # --- Vues CRUD : Recettes ---
 
+
 class RecetteListView(StaffRequiredMixin, ListView):
-    """Affiche la liste complète des recettes."""
     model = Recette
     context_object_name = 'recettes'
 
+    def get_queryset(self):
+        queryset = Recette.objects.prefetch_related('tags', 'moments')
+        params = self.request.GET
+
+        recherche = params.get('q', '').strip()
+        if recherche:
+            queryset = queryset.filter(Q(nom__icontains=recherche) | Q(ingredients__icontains=recherche))
+
+        code_moment = params.get('moment', '')
+        if code_moment:
+            # Recettes proposables à ce moment : marquées pour lui, ou sans moment.
+            queryset = queryset.filter(Q(moments__code=code_moment) | Q(moments__isnull=True))
+
+        tag = params.get('tag', '')
+        if tag.isdigit():
+            queryset = queryset.filter(tags__pk=tag)
+
+        return queryset.distinct()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        params = self.request.GET
+        context.update({
+            'moments': Moment.objects.all(),
+            'tags': Tag.objects.all(),
+            'q': params.get('q', '').strip(),
+            'moment_actif': params.get('moment', ''),
+            'tag_actif': params.get('tag', ''),
+            'filtres_actifs': any(params.get(k) for k in ('q', 'moment', 'tag')),
+            'total_recettes': Recette.objects.count(),
+        })
+        return context
+
+
 class RecetteDetailView(StaffRequiredMixin, DetailView):
-    """Affiche les détails d'une recette spécifique."""
     model = Recette
     context_object_name = 'recette'
 
-class RecetteCreateView(StaffRequiredMixin, CreateView):
-    """Gère la création d'une nouvelle recette via un formulaire."""
+    def get_queryset(self):
+        return Recette.objects.prefetch_related('tags', 'moments')
+
+
+class RecetteCreateView(StaffRequiredMixin, SuccessMessageMixin, CreateView):
     model = Recette
     form_class = RecetteForm
-    template_name = 'recettes/recette_form.html'
     success_url = reverse_lazy('recette_list')
+    success_message = "Recette « %(nom)s » ajoutée."
 
-class RecetteUpdateView(StaffRequiredMixin, UpdateView):
-    """Gère la modification d'une recette existante."""
+
+class RecetteUpdateView(StaffRequiredMixin, SuccessMessageMixin, UpdateView):
     model = Recette
     form_class = RecetteForm
-    template_name = 'recettes/recette_form.html'
-    success_url = reverse_lazy('recette_list')
+    success_message = "Recette « %(nom)s » enregistrée."
 
-class RecetteDeleteView(StaffRequiredMixin, DeleteView):
-    """Gère la suppression d'une recette avec page de confirmation."""
+    def get_success_url(self):
+        return reverse('recette_detail', kwargs={'pk': self.object.pk})
+
+
+class RecetteDeleteView(StaffRequiredMixin, SuccessMessageMixin, DeleteView):
     model = Recette
-    template_name = 'recettes/recette_confirm_delete.html'
     success_url = reverse_lazy('recette_list')
 
-# --- Utilitaires Métier ---
+    def get_success_message(self, cleaned_data):
+        return f"Recette « {self.object.nom} » supprimée."
+
+
+# --- Utilitaires métier ---
+
+TAGS_SAISON = ['Hiver', 'Printemps', 'Été', 'Automne']
+
 
 def get_current_season() -> str:
-    """Détermine la saison actuelle dans l'hémisphère nord."""
-    month = timezone.now().month
-    
+    """Saison actuelle dans l'hémisphère nord."""
+    month = timezone.localdate().month
     if month in (12, 1, 2):
         return 'Hiver'
-    elif month in (3, 4, 5):
+    if month in (3, 4, 5):
         return 'Printemps'
-    elif month in (6, 7, 8):
+    if month in (6, 7, 8):
         return 'Été'
     return 'Automne'
 
-def get_random_recipe(criteres: dict) -> Recette | None:
+
+def get_random_recipe(tags=(), moment=None, exclure_ids=()) -> Recette | None:
     """
-    Retourne une recette aléatoire correspondant aux critères fournis.
-    
-    Args:
-        criteres (dict): Dictionnaire de filtres (ex: {'tags': ['rapide', 'été']}).
+    Tire une recette au hasard.
+
+    - `tags` : la recette doit avoir TOUS ces tags (insensible à la casse) ;
+    - `moment` : la recette doit être prévue pour ce moment, ou n'avoir aucun moment ;
+    - `exclure_ids` : recettes déjà tirées, évitées tant qu'il reste d'autres candidats.
     """
     queryset = Recette.objects.all()
-    tags = criteres.get('tags', [])
-    
-    # Application des filtres de tags (intersection inclusive)
     for tag_nom in tags:
         queryset = queryset.filter(tags__nom__iexact=tag_nom)
+    if moment is not None:
+        queryset = queryset.filter(Q(moments=moment) | Q(moments__isnull=True))
+    queryset = queryset.distinct()
 
-    return queryset.order_by('?').distinct().first()
+    if exclure_ids:
+        recette = queryset.exclude(pk__in=exclure_ids).order_by('?').first()
+        if recette:
+            return recette
+    return queryset.order_by('?').first()
 
-# --- Générateur de Menu ---
+
+# Quantité + unité éventuelle + « de » en tête d'ingrédient : "250 g de ", "1 kg ", "2 c. à soupe d'"...
+_QUANTITE_UNITE = re.compile(
+    r"^[\d\s.,/½¼¾x×-]+"
+    r"(?:(?:kg|g|mg|cl|ml|dl|litres?|l|c\.?\s*à\s*(?:soupe|café|s|c)\.?|cs|cc|pincées?|tranches?|sachets?|boîtes?"
+    r"|gousses?|brins?|feuilles?|verres?|tasses?|bottes?|poignées?)(?![a-zà-ÿ])\.?\s*)?"
+    r"(?:de\s+|d['’]\s*)?",
+    re.IGNORECASE,
+)
+
+
+def _cle_tri(texte: str) -> str:
+    """Clé de tri d'un ingrédient : sans quantité ni unité au début, sans accents, en minuscules."""
+    produit = _QUANTITE_UNITE.sub('', texte) or texte
+    return unicodedata.normalize('NFKD', produit).encode('ascii', 'ignore').decode().lower()
+
+
+def construire_liste_courses(menu: Menu) -> tuple[list[dict], list[Recette]]:
+    """
+    Regroupe les ingrédients des recettes du menu.
+    Les lignes identiques (casse et espaces ignorés) sont fusionnées avec un compteur.
+    Renvoie (articles triés, recettes du menu sans ingrédients).
+    """
+    articles: dict[str, dict] = {}
+    sans_ingredients = []
+    for repas in menu.repas.select_related('recette').exclude(recette=None):
+        recette = repas.recette
+        lignes = recette.liste_ingredients
+        if not lignes and recette not in sans_ingredients:
+            sans_ingredients.append(recette)
+        for ligne in lignes:
+            cle = ' '.join(ligne.lower().split())
+            article = articles.setdefault(cle, {'cle': cle, 'texte': ligne, 'nb': 0, 'recettes': []})
+            article['nb'] += 1
+            if recette.nom not in article['recettes']:
+                article['recettes'].append(recette.nom)
+    return sorted(articles.values(), key=lambda a: _cle_tri(a['texte'])), sans_ingredients
+
+
+# --- Générateur de menu ---
+
 
 class GenerateurMenuView(StaffRequiredMixin, View):
-    """Vue gérant l'interface de génération de menus aléatoires."""
     template_name = 'recettes/generateur.html'
-    
-    JOURS_LISTE = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
-    REPAS_LISTE = ['Midi', 'Soir']
-    TAGS_SAISON = ['Hiver', 'Printemps', 'Été', 'Automne']
-
-    def get_common_context(self) -> dict:
-        """Centralise le contexte partagé entre GET et POST pour éviter la duplication de code."""
-        return {
-            'tous_les_tags': Tag.objects.all(),
-            'jours_liste': self.JOURS_LISTE,
-            'repas_liste': self.REPAS_LISTE, 
-            'tags_saison_lower': [tag.lower() for tag in self.TAGS_SAISON],
-            'saison_actuelle_lower': get_current_season().lower(),
-        }
 
     def get(self, request):
-        """Affiche le formulaire vierge du générateur."""
-        return render(request, self.template_name, self.get_common_context())
-    
+        moments = list(Moment.objects.all())
+        jours = [
+            {
+                'numero': numero,
+                'nom': nom,
+                'creneaux': [
+                    {'moment': moment, 'id': f"{nom.lower()}_{moment.code}"}
+                    for moment in moments
+                ],
+            }
+            for numero, nom in Repas.JOURS
+        ]
+        context = {
+            'jours': jours,
+            'moments': moments,
+            'tous_les_tags': Tag.objects.all(),
+            'tags_saison_lower': [tag.lower() for tag in TAGS_SAISON],
+            'saison_actuelle_lower': get_current_season().lower(),
+            'menu_existant': Menu.objects.exists(),
+        }
+        return render(request, self.template_name, context)
+
     def post(self, request):
-        """Traite les critères envoyés et génère le menu correspondant."""
-        menu_genere = {}
-        menu_simple_json = {}
+        moments = list(Moment.objects.all())
+        deja_tirees = set()
+        repas_a_creer = []
 
-        for jour in self.JOURS_LISTE:
-            for repas in self.REPAS_LISTE:
-                repas_id = f"{jour.lower()}_{repas.lower()}"
-                nom_propre = f"{jour} {repas}"
+        for numero, nom in Repas.JOURS:
+            for moment in moments:
+                creneau_id = f"{nom.lower()}_{moment.code}"
+                if f'{creneau_id}_idee' not in request.POST:
+                    continue
+                tags = request.POST.getlist(f'{creneau_id}_tags')
+                recette = get_random_recipe(tags=tags, moment=moment, exclure_ids=deja_tirees)
+                if recette:
+                    deja_tirees.add(recette.pk)
+                repas_a_creer.append(
+                    Repas(jour=numero, moment=moment, recette=recette, filtres=', '.join(tags)[:255])
+                )
 
-                if f'{repas_id}_idee' in request.POST:
-                    tags_coches = request.POST.getlist(f'{repas_id}_tags')
-                    criteres = {'tags': tags_coches} if tags_coches else {}
-                    
-                    recette = get_random_recipe(criteres)
-                    
-                    menu_genere[nom_propre] = {
-                        'recette': recette,
-                        'tags_filtres': tags_coches
-                    }
-                    
-                    if recette:
-                        menu_simple_json[nom_propre] = {
-                            'nom': recette.nom,
-                            'url': reverse('recette_detail', kwargs={'pk': recette.pk})
-                        }
-                    else:
-                        menu_simple_json[nom_propre] = {
-                            'nom': f"(Aucune recette trouvée - Tags: {', '.join(tags_coches)})",
-                            'url': None
-                        }
-                else:
-                    menu_simple_json[nom_propre] = None
+        if not repas_a_creer:
+            messages.warning(request, "Active au moins un repas pour générer un menu.")
+            return redirect('generateur')
 
-        contexte = self.get_common_context()
-        contexte.update({
-            'menu_genere': menu_genere,
-            'menu_simple_json': menu_simple_json
-        })
-        
-        return render(request, self.template_name, contexte)
+        with transaction.atomic():
+            Menu.objects.all().delete()
+            menu = Menu.objects.create()
+            for repas in repas_a_creer:
+                repas.menu = menu
+            Repas.objects.bulk_create(repas_a_creer)
 
-# --- Vues annexes ---
+        trouves = sum(1 for r in repas_a_creer if r.recette)
+        message = f"Menu généré : {trouves} repas sur {len(repas_a_creer)}."
+        if trouves < len(repas_a_creer):
+            messages.warning(request, message + " Certains créneaux n'ont pas trouvé de recette.")
+        else:
+            messages.success(request, message)
+        return redirect('mon_menu')
 
-@staff_member_required
-def mon_menu_view(request):
-    """Affiche la page lisant le menu enregistré côté client (localStorage)."""
-    return render(request, 'recettes/mon_menu.html')
+
+# --- Mon menu ---
+
+
+class MonMenuView(StaffRequiredMixin, View):
+    template_name = 'recettes/mon_menu.html'
+
+    def get(self, request):
+        menu = Menu.objects.first()
+        jours = []
+        if menu:
+            recettes = list(Recette.objects.prefetch_related('moments'))
+            repas_du_menu = menu.repas.select_related('moment', 'recette')
+            for numero, groupe in groupby(repas_du_menu, key=lambda r: r.jour):
+                liste = list(groupe)
+                for repas in liste:
+                    # Recettes proposées dans le sélecteur « Choisir » : d'abord celles adaptées au moment.
+                    repas.choix_adaptes = [r for r in recettes if self._adaptee(r, repas.moment)]
+                    repas.choix_autres = [r for r in recettes if not self._adaptee(r, repas.moment)]
+                jours.append({
+                    'numero': numero,
+                    'nom': liste[0].get_jour_display(),
+                    'repas': liste,
+                    'nb_recettes': sum(1 for r in liste if r.recette),
+                })
+        context = {
+            'menu': menu,
+            'jours': jours,
+            'aujourd_hui': timezone.localdate().weekday(),
+        }
+        return render(request, self.template_name, context)
+
+    @staticmethod
+    def _adaptee(recette: Recette, moment: Moment) -> bool:
+        moments = recette.moments.all()
+        return not moments or moment in moments
+
+
+class RepasModifierView(StaffRequiredMixin, View):
+    """Actions sur un repas du menu : relancer le tirage, choisir une recette, retirer."""
+
+    http_method_names = ['post']
+
+    def post(self, request, pk):
+        repas = get_object_or_404(Repas.objects.select_related('menu', 'moment', 'recette'), pk=pk)
+        action = request.POST.get('action')
+        libelle = f"{repas.get_jour_display()} {repas.moment.libelle.lower()}"
+        ancre = f"#jour-{repas.jour}"
+
+        if action == 'relancer':
+            tags = [t.strip() for t in repas.filtres.split(',') if t.strip()]
+            deja_prevues = set(repas.menu.repas.exclude(recette=None).values_list('recette_id', flat=True))
+            nouvelle = get_random_recipe(tags=tags, moment=repas.moment, exclure_ids=deja_prevues)
+            if nouvelle and nouvelle.pk != repas.recette_id:
+                repas.recette = nouvelle
+                repas.save(update_fields=['recette'])
+                messages.success(request, f"{libelle} : {nouvelle.nom}.")
+            else:
+                messages.info(request, f"{libelle} : aucune autre recette ne correspond.")
+
+        elif action == 'choisir':
+            recette_id = request.POST.get('recette', '')
+            recette = get_object_or_404(Recette, pk=int(recette_id) if recette_id.isdigit() else 0)
+            repas.recette = recette
+            repas.save(update_fields=['recette'])
+            messages.success(request, f"{libelle} : {recette.nom}.")
+
+        elif action == 'retirer':
+            repas.delete()
+            messages.success(request, f"{libelle} retiré du menu.")
+            ancre = ''
+
+        return redirect(reverse('mon_menu') + ancre)
+
+
+class MenuEffacerView(StaffRequiredMixin, View):
+    http_method_names = ['post']
+
+    def post(self, request):
+        Menu.objects.all().delete()
+        messages.success(request, "Menu effacé.")
+        return redirect('mon_menu')
+
+
+class ListeCoursesView(StaffRequiredMixin, View):
+    template_name = 'recettes/liste_courses.html'
+
+    def get(self, request):
+        menu = Menu.objects.first()
+        articles, sans_ingredients = construire_liste_courses(menu) if menu else ([], [])
+        context = {
+            'menu': menu,
+            'articles': articles,
+            'sans_ingredients': sans_ingredients,
+        }
+        return render(request, self.template_name, context)

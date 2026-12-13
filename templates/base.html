@@ -1,14 +1,14 @@
-{% load static %}
-{% load tailwind_tags %}
+{% load static tailwind_tags %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}MiamPlanner{% endblock %}</title>
-    {% tailwind_css %} 
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#4f46e5">
+    <title>{% block title %}MiamPlanner{% endblock %}</title>
+    {% tailwind_css %}
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
 </head>
 
 <body class="bg-gray-50 font-sans antialiased text-gray-800 flex flex-col min-h-screen">
@@ -18,57 +18,90 @@
             <a href="{% url 'recette_list' %}" class="text-2xl font-black text-indigo-600 tracking-tighter hover:scale-105 transition-transform duration-300">
                 Miam<span class="text-gray-800">Planner</span>
             </a>
-            
-            <div x-data="{ open: false }" class="relative">
-                
-                <button 
-                    @click="open = !open" 
-                    aria-label="Menu profil" 
-                    aria-haspopup="true"
-                    class="w-9 h-9 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-700 font-bold text-sm hover:bg-indigo-600 hover:text-white transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                >
-                    M
-                </button>
 
-                <div 
-                    x-show="open" 
-                    @click.away="open = false"
-                    x-transition:enter="transition ease-out duration-100"
-                    x-transition:enter-start="transform opacity-0 scale-95"
-                    x-transition:enter-end="transform opacity-100 scale-100"
-                    x-transition:leave="transition ease-in duration-75"
-                    x-transition:leave-start="transform opacity-100 scale-100"
-                    x-transition:leave-end="transform opacity-0 scale-95"
-                    class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 ring-1 ring-black ring-opacity-5 z-50"
-                    style="display: none;" 
-                >
-                    <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-indigo-600 transition-colors">Mon profil</a>
-                    <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-indigo-600 transition-colors">Paramètres</a>
-                    <div class="border-t border-gray-100 my-1"></div>
-                    <a href="#" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors">Déconnexion</a>
+            {% if user.is_authenticated %}
+            <div class="flex items-center gap-3">
+                <a href="{% url 'mon_menu' %}" class="flex items-center gap-1.5 text-sm font-semibold px-3 py-1.5 rounded-full border transition-colors {% if request.resolver_match.url_name == 'mon_menu' %}bg-indigo-600 text-white border-indigo-600{% else %}text-indigo-700 bg-indigo-50 border-indigo-100 hover:bg-indigo-100{% endif %}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    Mon menu
+                </a>
+
+                <div x-data="{ open: false }" class="relative">
+                    <button
+                        type="button"
+                        @click="open = !open"
+                        aria-label="Menu profil"
+                        aria-haspopup="true"
+                        :aria-expanded="open"
+                        class="w-9 h-9 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-700 font-bold text-sm uppercase hover:bg-indigo-600 hover:text-white transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                    >
+                        {{ user.get_username|first }}
+                    </button>
+
+                    <div
+                        x-show="open"
+                        @click.outside="open = false"
+                        @keydown.escape.window="open = false"
+                        x-transition:enter="transition ease-out duration-100"
+                        x-transition:enter-start="transform opacity-0 scale-95"
+                        x-transition:enter-end="transform opacity-100 scale-100"
+                        x-transition:leave="transition ease-in duration-75"
+                        x-transition:leave-start="transform opacity-100 scale-100"
+                        x-transition:leave-end="transform opacity-0 scale-95"
+                        class="absolute right-0 mt-2 w-52 bg-white rounded-md shadow-lg py-1 ring-1 ring-black/5 z-50"
+                        style="display: none;"
+                    >
+                        <p class="px-4 py-2 text-xs text-gray-400">Connecté en tant que <span class="font-semibold text-gray-600">{{ user.get_username }}</span></p>
+                        <div class="border-t border-gray-100 my-1"></div>
+                        <a href="{% url 'admin:index' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-indigo-600 transition-colors">Administration</a>
+                        <a href="{% url 'admin:password_change' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-indigo-600 transition-colors">Changer de mot de passe</a>
+                        <div class="border-t border-gray-100 my-1"></div>
+                        <form method="post" action="{% url 'logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="w-full text-left block px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors cursor-pointer">Déconnexion</button>
+                        </form>
+                    </div>
                 </div>
             </div>
-            
+            {% endif %}
         </div>
     </header>
 
-    <main class="w-full max-w-5xl mx-auto flex-grow p-4 mb-24 relative">
+    {% if messages %}
+    <div class="fixed top-20 inset-x-0 z-50 flex flex-col items-center gap-2 px-4 pointer-events-none" aria-live="polite">
+        {% for message in messages %}
+        <div x-data="{ visible: true }"
+             x-init="setTimeout(() => visible = false, 5000)"
+             x-show="visible"
+             x-transition.opacity.duration.300ms
+             class="pointer-events-auto flex items-center gap-3 max-w-md w-full px-4 py-3 rounded-xl shadow-lg border text-sm font-medium
+                    {% if message.level_tag == 'success' %}bg-emerald-50 border-emerald-200 text-emerald-800
+                    {% elif message.level_tag == 'warning' %}bg-amber-50 border-amber-200 text-amber-800
+                    {% elif message.level_tag == 'error' %}bg-red-50 border-red-200 text-red-800
+                    {% else %}bg-indigo-50 border-indigo-200 text-indigo-800{% endif %}">
+            <span class="flex-1">{{ message }}</span>
+            <button type="button" @click="visible = false" class="opacity-60 hover:opacity-100 cursor-pointer" aria-label="Fermer">✕</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <main class="w-full max-w-5xl mx-auto flex-grow p-4 {% if user.is_authenticated %}mb-24{% endif %} relative">
         {% block content %}
         {% endblock %}
     </main>
 
+    {% if user.is_authenticated %}
     <nav class="fixed bottom-0 w-full bg-white border-t border-gray-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-50 h-20">
         <div class="max-w-lg mx-auto relative h-full flex justify-between items-center px-8">
-            
+
             <div class="flex-1 flex justify-start">
-                {% block alternative_menu %}
                 <a href="{% url 'recette_list' %}" class="flex flex-col items-center group transition-colors duration-300 {% if request.resolver_match.url_name == 'recette_list' %}text-indigo-600{% else %}text-gray-400 hover:text-indigo-600{% endif %}">
                     <svg class="w-6 h-6 mb-1 group-hover:-translate-y-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
                     </svg>
                     <span class="text-xs font-semibold">Recettes</span>
                 </a>
-                {% endblock %}
             </div>
 
             <div class="absolute left-1/2 transform -translate-x-1/2 -top-6">
@@ -90,6 +123,7 @@
 
         </div>
     </nav>
+    {% endif %}
 
     {% block extra_js %}
     {% endblock extra_js %}

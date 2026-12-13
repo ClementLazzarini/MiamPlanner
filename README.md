@@ -1,112 +1,89 @@
 # 🥑 MiamPlanner
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue?style=for-the-badge&logo=python&logoColor=white)
-![Django](https://img.shields.io/badge/Django-4.x-092E20?style=for-the-badge&logo=django&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
+![Django](https://img.shields.io/badge/Django-5.2_LTS-092E20?style=for-the-badge&logo=django&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-MVP-success?style=for-the-badge)
 
-> **A minimalist meal planner that focuses on what matters.**  
-> *No more overcomplicated tools. Just you, your recipes, and your weekly plan.*
+> **A minimalist, personal meal planner that focuses on what matters.**
+> *Just you, your recipes, and your weekly plan.*
 
 ---
 
-## 📸 Preview
-
 ## 📋 About
 
-**MiamPlanner** was created to solve a simple problem: planning meals without drowning in unnecessary features.
+**MiamPlanner** solves a simple problem: planning meals without drowning in features.
 
-Unlike traditional apps that require complex account creation or endless ingredient databases, MiamPlanner follows a strict **MVP (Minimum Viable Product)** philosophy:
-
-* 🚫 **No user accounts** — direct and instant access.  
-* 🚫 **No micro-management** — no ingredient stocks tracked by the gram.  
-* ✅ **Modern Interface** — clean thanks to Tailwind CSS.  
-* ✅ **Efficient** — fully focused on weekly planning.
+* 🔒 **Private** — a single staff account, everything behind a login, not indexed by search engines.
+* 🍳 **Recipes** — name, times, ingredients, steps, source link, tags and meal moments (breakfast, lunch, snack, dinner).
+* 🎲 **Weekly generator** — pick the slots you want, optionally filter by tags (the current season is pre-selected), and get a random week with no duplicate recipe while enough candidates remain.
+* 📅 **My menu** — the generated week is stored in the database, so it is the same on your phone and your computer.
+* 🚫 **No micro-management** — no stock tracking by the gram.
 
 ## 🛠 Tech Stack
 
-| Component | Technology | Description |
-| :--- | :--- | :--- |
-| **Backend** | Django | Robust and secure Python framework. |
-| **Frontend** | Tailwind CSS | Utility‑first CSS framework for rapid UI. |
-| **Hosting** | PythonAnywhere | PaaS deployment platform. |
+| Component | Technology |
+| :--- | :--- |
+| **Backend** | Django 5.2 LTS, SQLite |
+| **Frontend** | Tailwind CSS v4 (django-tailwind), Alpine.js |
+| **Hosting** | PythonAnywhere (free tier) |
 
-## 🚀 Installation & Setup
+## 🚀 Local setup
 
-### Requirements
-* Python 3.8+
-* Node.js & npm
-
-### 1. Clone the project
+Requirements: Python 3.10+, Node.js & npm (only to rebuild the CSS).
 
 ```bash
 git clone https://github.com/ClementLazzarini/MiamPlanner.git
 cd MiamPlanner
-```
-
-### 2. Virtual Environment
-
-```bash
-# Windows
 python -m venv venv
-venv\Scripts\activate
-
-# macOS/Linux
-python3 -m venv venv
-source venv/bin/activate
-```
-
-### 3. Install dependencies
-
-```bash
+venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
-```
-
-### 4. Tailwind Setup
-
-**With django-tailwind:**
-
-```bash
-python manage.py tailwind install
-python manage.py tailwind start
-```
-
-**With npm:**
-
-```bash
-npm install
-npm run dev
-```
-
-### 5. Migrations & Launch
-
-```bash
+cp .env.example .env           # then set DJANGO_SECRET_KEY (and NPM_BIN_PATH on Windows)
 python manage.py migrate
+python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Visit http://127.0.0.1:8000 🎉
+CSS (only when templates change):
 
----
+```bash
+python manage.py tailwind install   # once
+python manage.py tailwind start     # watch mode during development
+python manage.py tailwind build     # minified build, commit it before deploying
+```
+
+Tests:
+
+```bash
+python manage.py test recettes
+```
+
+## ⚙️ Configuration
+
+All settings come from environment variables, loaded from `.env` (see `.env.example`):
+
+| Variable | Purpose |
+| :--- | :--- |
+| `DJANGO_SECRET_KEY` | Required when `DJANGO_DEBUG=False`. |
+| `DJANGO_DEBUG` | `True` locally, `False` in production (default). |
+| `DJANGO_ALLOWED_HOSTS` | Comma-separated host names. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | e.g. `https://you.pythonanywhere.com`. |
+| `DJANGO_SECURE_SSL_REDIRECT` | `False` when the host already forces HTTPS. |
+| `NPM_BIN_PATH` | Path to npm for `manage.py tailwind`. |
+| `DJANGO_SQLITE_PATH` | Optional: use another SQLite file (e.g. a scratch copy). |
 
 ## 📦 Deployment (PythonAnywhere)
 
-1. Clone the repo  
-2. Set up a Virtualenv  
-3. Install dependencies  
-4. Ensure compiled CSS is in `static/`  
-5. Configure static files  
-6. Run `collectstatic`  
-7. Reload
+1. Build the CSS locally (`python manage.py tailwind build`), commit and push.
+2. In a PythonAnywhere Bash console: clone (or `git pull`), create a virtualenv, `pip install -r requirements.txt`.
+3. Create `.env` next to `manage.py` with production values (`DJANGO_DEBUG=False`, a fresh secret key, hosts, CSRF origins).
+4. `python manage.py migrate` and `python manage.py collectstatic --noinput`.
+5. Web tab: set the virtualenv, point the WSGI file to `config.settings`, map `/static/` to the `staticfiles/` folder, enable **Force HTTPS**, then **Reload**.
+6. Log in regularly and click **Run until…** on the Web tab: free web apps are paused when unused. Download `db.sqlite3` from time to time as a backup.
 
----
-
-## 🤝 Contribute
-
-Contributions are welcome — just keep the **KISS** philosophy in mind.
+Step-by-step guide (in French), with the WSGI file to paste: [docs/deploiement-pythonanywhere.md](docs/deploiement-pythonanywhere.md).
 
 ## 📄 License
 
-MIT License.  
+MIT License.
 Made with ❤️ by **Clément Lazzarini**.

@@ -39,5 +39,6 @@ logs/
 # Fichiers d'environnement (pour les clés secrètes)
 .env
 .env.*
+!.env.example
 
 

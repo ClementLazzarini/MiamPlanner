@@ -1,25 +1,19 @@
 from django.urls import path
+
 from . import views
 
 urlpatterns = [
-    # R (Read) - La liste des recettes
+    # Recettes (CRUD)
     path('', views.RecetteListView.as_view(), name='recette_list'),
-    
-    # R (Read) - Le détail d'une recette
     path('recette/<int:pk>/', views.RecetteDetailView.as_view(), name='recette_detail'),
-    
-    # C (Create) - La page pour créer une recette
     path('recette/creer/', views.RecetteCreateView.as_view(), name='recette_creer'),
-    
-    # U (Update) - La page pour modifier une recette
     path('recette/<int:pk>/modifier/', views.RecetteUpdateView.as_view(), name='recette_modifier'),
-    
-    # D (Delete) - La page pour supprimer une recette
     path('recette/<int:pk>/supprimer/', views.RecetteDeleteView.as_view(), name='recette_supprimer'),
 
-    # Générateur de menus
+    # Générateur et menu de la semaine
     path('generateur/', views.GenerateurMenuView.as_view(), name='generateur'),
-
-    # Mon menu personnalisé
-    path('mon-menu/', views.mon_menu_view, name='mon_menu'),
+    path('mon-menu/', views.MonMenuView.as_view(), name='mon_menu'),
+    path('mon-menu/effacer/', views.MenuEffacerView.as_view(), name='menu_effacer'),
+    path('mon-menu/repas/<int:pk>/', views.RepasModifierView.as_view(), name='repas_modifier'),
+    path('mon-menu/courses/', views.ListeCoursesView.as_view(), name='liste_courses'),
 ]

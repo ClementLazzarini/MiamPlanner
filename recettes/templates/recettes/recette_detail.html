@@ -1,68 +1,112 @@
 {% extends "base.html" %}
 
+{% block title %}{{ recette.nom }} · MiamPlanner{% endblock %}
+
 {% block content %}
 <div class="bg-white rounded-lg shadow-xl overflow-hidden mb-20">
 
-    <div class="bg-white rounded-lg shadow-xl overflow-hidden">
-        
-        <div class="p-6 border-b border-gray-200 bg-gray-50">
-            <h1 class="text-3xl font-bold text-gray-900">{{ object.nom }}</h1>
-        </div>
+    <div class="p-6 border-b border-gray-200 bg-gray-50">
+        <h1 class="text-3xl font-bold text-gray-900">{{ recette.nom }}</h1>
+    </div>
 
-        <div class="p-6">
+    <div class="p-6">
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                <div>
-                    <dt class="text-sm font-medium text-gray-500">Préparation</dt>
-                    <dd class="text-lg font-semibold text-gray-900">{{ object.temps_preparation }} min</dd>
-                </div>
-                <div>
-                    <dt class="text-sm font-medium text-gray-500">Cuisson</dt>
-                    <dd class="text-lg font-semibold text-gray-900">{{ object.temps_cuisson }} min</dd>
-                </div>
-                {% if object.lien_source %}
-                <div>
-                    <dt class="text-sm font-medium text-gray-500">Source</dt>
-                    <dd class="mt-1">
-                        <a href="{{ object.lien_source }}" target="_blank" 
-                           class="text-blue-600 hover:text-blue-800 hover:underline">
-                            Voir la recette originale
-                        </a>
-                    </dd>
-                </div>
-                {% endif %}
+        <dl class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div>
+                <dt class="text-sm font-medium text-gray-500">Préparation</dt>
+                <dd class="text-lg font-semibold text-gray-900">{{ recette.temps_preparation }} min</dd>
             </div>
-
-            <div class="mt-6">
-                <h3 class="text-xl font-semibold text-gray-800 mb-2">Ingrédients :</h3>
-                <p class="text-gray-700 leading-relaxed">
-                    {{ object.ingredients|linebreaksbr }}
-                </p>
+            <div>
+                <dt class="text-sm font-medium text-gray-500">Cuisson</dt>
+                <dd class="text-lg font-semibold text-gray-900">{{ recette.temps_cuisson }} min</dd>
             </div>
-
-            <div class="mt-6">
-                <h3 class="text-xl font-semibold text-gray-800 mb-2">Étapes :</h3>
-                <p class="text-gray-700 leading-relaxed">
-                    {{ object.etapes|linebreaksbr }}
-                </p>
+            {% if recette.lien_source %}
+            <div>
+                <dt class="text-sm font-medium text-gray-500">Source</dt>
+                <dd class="mt-1">
+                    <a href="{{ recette.lien_source }}" target="_blank" rel="noopener noreferrer"
+                       class="text-blue-600 hover:text-blue-800 hover:underline">
+                        Voir la recette originale
+                    </a>
+                </dd>
             </div>
+            {% endif %}
+        </dl>
 
-            <div class="mt-6">
-                <h3 class="text-xl font-semibold text-gray-800 mb-3">Tags :</h3>
-                <div class="flex flex-wrap gap-2">
-                    {% for tag in object.tags.all %}
-                        <span class="bg-gray-200 text-gray-800 text-sm font-medium px-3 py-1 rounded-full">
-                            #{{ tag.nom }}
-                        </span>
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-8 mt-6">
+            <section class="md:col-span-2">
+                <h2 class="text-xl font-semibold text-gray-800 mb-3">Ingrédients</h2>
+                {% with ingredients=recette.liste_ingredients %}
+                {% if ingredients %}
+                <ul class="space-y-2">
+                    {% for ingredient in ingredients %}
+                    <li class="flex items-start gap-2 text-gray-700">
+                        <span class="mt-2 w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0" aria-hidden="true"></span>
+                        <span>{{ ingredient }}</span>
+                    </li>
                     {% endfor %}
-                </div>
-            </div>
+                </ul>
+                {% else %}
+                <p class="text-sm text-gray-400 italic">Aucun ingrédient renseigné.</p>
+                {% endif %}
+                {% endwith %}
+            </section>
 
-        </div> <div class="bg-gray-50 px-6 py-4 flex justify-center items-center">
-            <a href="{% url 'recette_modifier' pk=object.pk %}" class="text-white font-bold rounded bg-blue-600 hover:bg-blue-800 px-4 py-2">
-                Modifier cette recette
-            </a>
+            <section class="md:col-span-3">
+                <h2 class="text-xl font-semibold text-gray-800 mb-3">Étapes</h2>
+                {% with etapes=recette.liste_etapes %}
+                {% if etapes %}
+                <ol class="space-y-4">
+                    {% for etape in etapes %}
+                    <li class="flex items-start gap-3 text-gray-700">
+                        <span class="w-7 h-7 rounded-full bg-indigo-600 text-white text-sm font-bold flex items-center justify-center shrink-0">{{ forloop.counter }}</span>
+                        <span class="pt-0.5 leading-relaxed">{{ etape }}</span>
+                    </li>
+                    {% endfor %}
+                </ol>
+                {% else %}
+                <p class="text-sm text-gray-400 italic">Aucune étape renseignée.</p>
+                {% endif %}
+                {% endwith %}
+            </section>
         </div>
 
-    </div> </div>
+        <div class="mt-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-3">Moments :</h2>
+            <div class="flex flex-wrap gap-2">
+                {% for moment in recette.moments.all %}
+                    <span class="bg-amber-50 text-amber-700 border border-amber-100 text-sm font-medium px-3 py-1 rounded-full">
+                        {{ moment.libelle }}
+                    </span>
+                {% empty %}
+                    <span class="text-sm text-gray-500">Tous les moments</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        {% if recette.tags.all %}
+        <div class="mt-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-3">Tags :</h2>
+            <div class="flex flex-wrap gap-2">
+                {% for tag in recette.tags.all %}
+                    <span class="bg-gray-200 text-gray-800 text-sm font-medium px-3 py-1 rounded-full">
+                        #{{ tag.nom }}
+                    </span>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <div class="bg-gray-50 px-6 py-4 flex justify-center items-center gap-4">
+        <a href="{% url 'recette_modifier' pk=recette.pk %}" class="text-white font-bold rounded bg-blue-600 hover:bg-blue-800 px-4 py-2">
+            Modifier cette recette
+        </a>
+        <a href="{% url 'recette_supprimer' pk=recette.pk %}" class="text-red-600 font-medium hover:text-red-800 px-4 py-2">
+            Supprimer
+        </a>
+    </div>
+
+</div>
 {% endblock %}
