@@ -13,7 +13,7 @@ from django.utils import timezone
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView, View
 
 from .forms import RecetteForm
-from .models import Menu, Moment, Recette, Repas, Tag
+from .models import Menu, Moment, Recette, Repas, Tag, lignes_propres
 
 # --- Mixins ---
 
@@ -77,20 +77,36 @@ class RecetteDetailView(StaffRequiredMixin, DetailView):
         return Recette.objects.prefetch_related('tags', 'moments')
 
 
-class RecetteCreateView(StaffRequiredMixin, SuccessMessageMixin, CreateView):
+class RecetteEditeurMixin:
+    """Partie commune création/modification : données de l'éditeur interactif."""
+
     model = Recette
     form_class = RecetteForm
-    success_url = reverse_lazy('recette_list')
-    success_message = "Recette « %(nom)s » ajoutée."
 
-
-class RecetteUpdateView(StaffRequiredMixin, SuccessMessageMixin, UpdateView):
-    model = Recette
-    form_class = RecetteForm
-    success_message = "Recette « %(nom)s » enregistrée."
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['donnees_editeur'] = {
+            **context['form'].donnees_editeur(),
+            'tous_les_tags': list(Tag.objects.values_list('nom', flat=True)),
+        }
+        context['suggestions_ingredients'] = suggestions_ingredients()
+        return context
 
     def get_success_url(self):
         return reverse('recette_detail', kwargs={'pk': self.object.pk})
+
+
+class RecetteCreateView(StaffRequiredMixin, SuccessMessageMixin, RecetteEditeurMixin, CreateView):
+    success_message = "Recette « %(nom)s » ajoutée."
+
+    def get_success_url(self):
+        if '_continuer' in self.request.POST:
+            return reverse('recette_creer')
+        return super().get_success_url()
+
+
+class RecetteUpdateView(StaffRequiredMixin, SuccessMessageMixin, RecetteEditeurMixin, UpdateView):
+    success_message = "Recette « %(nom)s » enregistrée."
 
 
 class RecetteDeleteView(StaffRequiredMixin, SuccessMessageMixin, DeleteView):
@@ -154,6 +170,15 @@ def _cle_tri(texte: str) -> str:
     """Clé de tri d'un ingrédient : sans quantité ni unité au début, sans accents, en minuscules."""
     produit = _QUANTITE_UNITE.sub('', texte) or texte
     return unicodedata.normalize('NFKD', produit).encode('ascii', 'ignore').decode().lower()
+
+
+def suggestions_ingredients(limite: int = 500) -> list[str]:
+    """Ingrédients déjà saisis dans les recettes (sans doublon), pour l'autocomplétion."""
+    vus = {}
+    for texte in Recette.objects.exclude(ingredients='').values_list('ingredients', flat=True):
+        for ligne in lignes_propres(texte):
+            vus.setdefault(' '.join(ligne.lower().split()), ligne)
+    return sorted(vus.values(), key=_cle_tri)[:limite]
 
 
 def construire_liste_courses(menu: Menu) -> tuple[list[dict], list[Recette]]:

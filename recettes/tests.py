@@ -75,8 +75,8 @@ class RecetteCrudTests(BaseTestCase):
             'moments': [self.matin.pk],
             'lien_source': '',
         })
-        self.assertRedirects(response, reverse('recette_list'))
         recette = Recette.objects.get(nom='Porridge')
+        self.assertRedirects(response, reverse('recette_detail', args=[recette.pk]))
         self.assertQuerySetEqual(recette.moments.all(), [self.matin])
 
     def test_temps_negatif_refuse(self):
@@ -214,16 +214,62 @@ class RecetteFonctionnalitesTests(BaseTestCase):
             ['3 pommes', 'sel', '3-4 carottes', '2.5 kg farine', 'Préchauffer', 'Mélanger'],
         )
 
-    def test_nouveaux_tags_crees_et_reutilises(self):
+    def test_tags_par_nom_crees_et_reutilises(self):
         Tag.objects.create(nom='Rapide')
         response = self.client.post(reverse('recette_creer'), {
             'nom': 'Wrap', 'temps_preparation': 5, 'temps_cuisson': 0,
-            'nouveaux_tags': 'rapide, Végé ,végé,',
+            'tags_noms': ['rapide', ' Végé ', 'végé', ''],
         }, follow=True)
         recette = Recette.objects.get(nom='Wrap')
         self.assertEqual(sorted(t.nom for t in recette.tags.all()), ['Rapide', 'Végé'])
         self.assertEqual(Tag.objects.count(), 2)
         self.assertContains(response, 'Recette « Wrap » ajoutée.')
+
+    def test_modification_retire_les_tags_absents(self):
+        recette = Recette.objects.create(nom='Soupe')
+        recette.tags.add(Tag.objects.create(nom='Hiver'), Tag.objects.create(nom='Rapide'))
+        page = self.client.get(reverse('recette_modifier', args=[recette.pk]))
+        self.assertEqual(sorted(page.context['donnees_editeur']['tags']), ['Hiver', 'Rapide'])
+
+        self.client.post(reverse('recette_modifier', args=[recette.pk]), {
+            'nom': 'Soupe', 'temps_preparation': 0, 'temps_cuisson': 0, 'tags_noms': ['Hiver'],
+        })
+        self.assertEqual([t.nom for t in recette.tags.all()], ['Hiver'])
+
+    def test_ingredients_et_etapes_nettoyes(self):
+        self.client.post(reverse('recette_creer'), {
+            'nom': 'Crêpes', 'temps_preparation': 0, 'temps_cuisson': 0,
+            'ingredients': '- 250 g de farine\n\n•  4 oeufs ',
+            'etapes': '1. Mélanger\n2) Cuire',
+        })
+        recette = Recette.objects.get(nom='Crêpes')
+        self.assertEqual(recette.ingredients, '250 g de farine\n4 oeufs')
+        self.assertEqual(recette.etapes, 'Mélanger\nCuire')
+
+    def test_enregistrer_et_continuer(self):
+        response = self.client.post(reverse('recette_creer'), {
+            'nom': 'Salade', 'temps_preparation': 0, 'temps_cuisson': 0, '_continuer': '1',
+        })
+        self.assertRedirects(response, reverse('recette_creer'))
+
+    def test_erreur_conserve_la_saisie(self):
+        response = self.client.post(reverse('recette_creer'), {
+            'nom': '', 'temps_preparation': 5, 'temps_cuisson': 0,
+            'ingredients': 'Farine\nLait', 'tags_noms': ['Nouveau'],
+        })
+        self.assertEqual(response.status_code, 200)
+        donnees = response.context['donnees_editeur']
+        self.assertEqual(donnees['ingredients'], ['Farine', 'Lait'])
+        self.assertEqual(donnees['tags'], ['Nouveau'])
+        self.assertEqual(donnees['temps_preparation'], 5)
+        self.assertFalse(Tag.objects.filter(nom='Nouveau').exists())
+
+    def test_suggestions_ingredients(self):
+        Recette.objects.create(nom='A', ingredients='250 g de farine\nSel')
+        Recette.objects.create(nom='B', ingredients='sel\nBeurre')
+        page = self.client.get(reverse('recette_creer'))
+        self.assertEqual(page.context['suggestions_ingredients'], ['Beurre', '250 g de farine', 'Sel'])
+        self.assertContains(page, '<option value="250 g de farine">')
 
     def test_recherche_et_filtres(self):
         rapide = Tag.objects.create(nom='Rapide')
