@@ -1,5 +1,3 @@
-import re
-import unicodedata
 from itertools import groupby
 
 from django.contrib import messages
@@ -12,6 +10,7 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView, View
 
+from .cuisine import cle_tri, rayon
 from .forms import RecetteForm
 from .models import Menu, Moment, Recette, Repas, Tag, lignes_propres
 
@@ -156,36 +155,21 @@ def get_random_recipe(tags=(), moment=None, exclure_ids=()) -> Recette | None:
     return queryset.order_by('?').first()
 
 
-# Quantité + unité éventuelle + « de » en tête d'ingrédient : "250 g de ", "1 kg ", "2 c. à soupe d'"...
-_QUANTITE_UNITE = re.compile(
-    r"^[\d\s.,/½¼¾x×-]+"
-    r"(?:(?:kg|g|mg|cl|ml|dl|litres?|l|c\.?\s*à\s*(?:soupe|café|s|c)\.?|cs|cc|pincées?|tranches?|sachets?|boîtes?"
-    r"|gousses?|brins?|feuilles?|verres?|tasses?|bottes?|poignées?)(?![a-zà-ÿ])\.?\s*)?"
-    r"(?:de\s+|d['’]\s*)?",
-    re.IGNORECASE,
-)
-
-
-def _cle_tri(texte: str) -> str:
-    """Clé de tri d'un ingrédient : sans quantité ni unité au début, sans accents, en minuscules."""
-    produit = _QUANTITE_UNITE.sub('', texte) or texte
-    return unicodedata.normalize('NFKD', produit).encode('ascii', 'ignore').decode().lower()
-
-
 def suggestions_ingredients(limite: int = 500) -> list[str]:
     """Ingrédients déjà saisis dans les recettes (sans doublon), pour l'autocomplétion."""
     vus = {}
     for texte in Recette.objects.exclude(ingredients='').values_list('ingredients', flat=True):
         for ligne in lignes_propres(texte):
             vus.setdefault(' '.join(ligne.lower().split()), ligne)
-    return sorted(vus.values(), key=_cle_tri)[:limite]
+    return sorted(vus.values(), key=cle_tri)[:limite]
 
 
 def construire_liste_courses(menu: Menu) -> tuple[list[dict], list[Recette]]:
     """
     Regroupe les ingrédients des recettes du menu.
-    Les lignes identiques (casse et espaces ignorés) sont fusionnées avec un compteur.
-    Renvoie (articles triés, recettes du menu sans ingrédients).
+    Les lignes identiques (casse et espaces ignorés) sont fusionnées avec un compteur,
+    et chaque article est rangé dans son rayon du magasin.
+    Renvoie (articles triés par rayon puis par produit, recettes du menu sans ingrédients).
     """
     articles: dict[str, dict] = {}
     sans_ingredients = []
@@ -196,11 +180,14 @@ def construire_liste_courses(menu: Menu) -> tuple[list[dict], list[Recette]]:
             sans_ingredients.append(recette)
         for ligne in lignes:
             cle = ' '.join(ligne.lower().split())
-            article = articles.setdefault(cle, {'cle': cle, 'texte': ligne, 'nb': 0, 'recettes': []})
+            article = articles.setdefault(
+                cle, {'cle': cle, 'texte': ligne, 'nb': 0, 'recettes': [], 'rayon': rayon(ligne)}
+            )
             article['nb'] += 1
             if recette.nom not in article['recettes']:
                 article['recettes'].append(recette.nom)
-    return sorted(articles.values(), key=lambda a: _cle_tri(a['texte'])), sans_ingredients
+    tries = sorted(articles.values(), key=lambda a: (a['rayon']['ordre'], cle_tri(a['texte'])))
+    return tries, sans_ingredients
 
 
 # --- Générateur de menu ---
@@ -222,13 +209,20 @@ class GenerateurMenuView(StaffRequiredMixin, View):
             }
             for numero, nom in Repas.JOURS
         ]
+        tags = list(Tag.objects.values_list('nom', flat=True))
+        saison = get_current_season().lower()
         context = {
             'jours': jours,
             'moments': moments,
-            'tous_les_tags': Tag.objects.all(),
-            'tags_saison_lower': [tag.lower() for tag in TAGS_SAISON],
-            'saison_actuelle_lower': get_current_season().lower(),
+            'tous_les_tags': tags,
             'menu_existant': Menu.objects.exists(),
+            'config_generateur': {
+                'creneaux': [{'id': c['id'], 'moment': c['moment'].code} for j in jours for c in j['creneaux']],
+                'tags': tags,
+                'tags_saison': [tag.lower() for tag in TAGS_SAISON],
+                # Tag de la saison en cours, pré-sélectionné dans chaque créneau s'il existe.
+                'saison': next((tag for tag in tags if tag.lower() == saison), None),
+            },
         }
         return render(request, self.template_name, context)
 
@@ -294,10 +288,12 @@ class MonMenuView(StaffRequiredMixin, View):
                     'repas': liste,
                     'nb_recettes': sum(1 for r in liste if r.recette),
                 })
+        aujourd_hui = timezone.localdate().weekday()
         context = {
             'menu': menu,
             'jours': jours,
-            'aujourd_hui': timezone.localdate().weekday(),
+            'aujourd_hui': aujourd_hui,
+            'jour_du_jour': next((jour for jour in jours if jour['numero'] == aujourd_hui), None),
         }
         return render(request, self.template_name, context)
 

@@ -1,0 +1,7 @@
+{% comment %}Lien de la barre de navigation du bas (mobile). Paramètres : cle, url_name, libelle, emoji.{% endcomment %}
+<a href="{% url url_name %}" {% if section == cle %}aria-current="page"{% endif %}
+   class="flex flex-col items-center justify-center gap-0.5 h-full pb-1 text-[11px] font-extrabold transition-colors {% if section == cle %}text-tomate-700{% else %}text-cacao-500{% endif %}">
+    <span class="text-xl leading-none transition-transform {% if section == cle %}scale-110{% else %}grayscale-[60%] opacity-80{% endif %}" aria-hidden="true">{{ emoji }}</span>
+    {{ libelle }}
+    <span class="w-1 h-1 rounded-full {% if section == cle %}bg-tomate-600{% else %}bg-transparent{% endif %}" aria-hidden="true"></span>
+</a>

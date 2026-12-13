@@ -1,5 +1,5 @@
 // Liste de courses : articles cochés mémorisés dans le navigateur (par menu),
-// copie et partage du reste à acheter.
+// copie et partage du reste à acheter, rangé par rayon.
 
 function listeCourses(menuId) {
     const cleStockage = `courses-${menuId}`;
@@ -30,11 +30,19 @@ function listeCourses(menuId) {
             localStorage.removeItem(cleStockage);
         },
 
+        // Texte à copier ou partager : ce qui reste à acheter, rayon par rayon.
         texteRestant() {
-            return [...this.$root.querySelectorAll('[data-article]')]
-                .filter((el) => !this.estCoche(el.dataset.article))
-                .map((el) => `- ${el.dataset.texte}`)
-                .join('\n');
+            const lignes = [];
+            let rayon = null;
+            this.$root.querySelectorAll('[data-article]').forEach((el) => {
+                if (this.estCoche(el.dataset.article)) return;
+                if (el.dataset.rayon !== rayon) {
+                    rayon = el.dataset.rayon;
+                    lignes.push(lignes.length ? `\n${rayon}` : rayon);
+                }
+                lignes.push(`- ${el.dataset.texte}`);
+            });
+            return lignes.join('\n');
         },
 
         async copier() {

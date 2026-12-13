@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static miam %}
 
 {% block title %}{% if object %}Modifier {{ object.nom }}{% else %}Nouvelle recette{% endif %} · MiamPlanner{% endblock %}
 
@@ -14,163 +14,162 @@
       @input="modifie = true"
       @keydown.ctrl.s.window.prevent="$refs.formulaire.requestSubmit()"
       @keydown.meta.s.window.prevent="$refs.formulaire.requestSubmit()"
-      class="max-w-4xl mx-auto space-y-6 pb-4">
+      class="max-w-4xl mx-auto space-y-5">
     {% csrf_token %}
 
     {# --- En-tête --- #}
-    <div class="flex flex-col sm:flex-row justify-between items-center gap-3">
-        <h1 class="text-3xl font-extrabold text-gray-800 tracking-tight">
-            {% if object %}✏️ Modifier la recette{% else %}✨ Nouvelle recette{% endif %}
-        </h1>
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+            <p class="surtitre">{% if object %}Modifier{% else %}Nouvelle recette{% endif %}</p>
+            <h1 class="titre text-3xl md:text-4xl">{% if object %}{{ object.nom }}{% else %}Qu'est-ce qu'on cuisine&nbsp;?{% endif %}</h1>
+        </div>
         <button type="button" @click="collerOuvert = !collerOuvert; $nextTick(() => collerOuvert && $refs.zoneColle.focus())"
-                class="text-sm font-semibold px-4 py-2 rounded-lg border transition-colors cursor-pointer"
-                :class="collerOuvert ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50'">
+                class="btn" :class="collerOuvert ? 'bg-moutarde-200 text-moutarde-900' : 'btn-secondaire'">
             📋 Coller une recette
         </button>
     </div>
 
     {# --- Collage d'une recette entière --- #}
     <div x-show="collerOuvert" x-transition.opacity style="display: none;"
-         class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-4 space-y-3">
-        <p class="text-sm text-indigo-900">
+         class="rounded-3xl border-2 border-dashed border-moutarde-300 bg-moutarde-50 p-4 md:p-5 space-y-3">
+        <p class="text-sm text-moutarde-900">
             Colle le texte d'une recette (légende Instagram, page de blog…). Les parties
             <strong>Ingrédients</strong> et <strong>Préparation / Étapes</strong> sont reconnues,
             ainsi que les temps (« Cuisson : 1h »).
         </p>
         <textarea x-ref="zoneColle" x-model="texteColle" rows="8" @input.stop
                   placeholder="Gâteau au yaourt&#10;Préparation : 10 min&#10;Ingrédients :&#10;- 1 pot de yaourt&#10;- 3 oeufs&#10;Préparation :&#10;1. Mélanger…"
-                  class="w-full bg-white border border-indigo-200 rounded-lg p-3 text-sm focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+                  class="champ text-sm"></textarea>
         <div class="flex gap-2 justify-end">
-            <button type="button" @click="collerOuvert = false" class="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 cursor-pointer">Annuler</button>
-            <button type="button" @click="remplirDepuisTexte()" :disabled="!texteColle.trim()"
-                    class="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 cursor-pointer">
-                Remplir le formulaire
-            </button>
+            <button type="button" @click="collerOuvert = false" class="btn btn-discret">Annuler</button>
+            <button type="button" @click="remplirDepuisTexte()" :disabled="!texteColle.trim()" class="btn btn-primaire">Remplir le formulaire</button>
         </div>
     </div>
     <p x-show="resumeCollage" x-text="resumeCollage" style="display: none;"
-       class="text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-2"></p>
+       class="text-sm font-semibold text-basilic-900 bg-basilic-50 border border-basilic-200 rounded-2xl px-4 py-3"></p>
 
     {% if form.errors %}
-    <div class="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
+    <div class="text-sm font-semibold text-tomate-800 bg-tomate-50 border border-tomate-200 rounded-2xl px-4 py-3" role="alert">
         La recette n'a pas pu être enregistrée : corrige les champs en rouge.
         {{ form.non_field_errors }}
     </div>
     {% endif %}
 
     {# --- Nom et source --- #}
-    <section class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 space-y-4">
+    <section class="carte p-5 md:p-6 space-y-3">
         <div>
             <label for="id_nom" class="sr-only">Nom de la recette</label>
             <input type="text" name="nom" id="id_nom" x-model="nom" required maxlength="255"
                    placeholder="Nom de la recette"
                    @keydown.enter.prevent="focaliser('ingredients', ingredients[0].id)"
                    {% if not object %}autofocus{% endif %}
-                   class="w-full text-2xl font-bold text-gray-900 placeholder-gray-300 border-0 border-b-2 border-gray-100 focus:border-indigo-500 focus:ring-0 px-0 py-2 bg-transparent">
-            {% if form.nom.errors %}<p class="text-sm text-red-600 mt-1">{{ form.nom.errors|join:" " }}</p>{% endif %}
+                   class="w-full font-display text-2xl md:text-3xl font-bold text-cacao-900 placeholder-cacao-300 border-0 border-b-2 border-creme-200 focus:border-tomate-500 focus:ring-0 focus:outline-none px-0 py-2 bg-transparent">
+            {% if form.nom.errors %}<p class="text-sm font-semibold text-tomate-700 mt-1">{{ form.nom.errors|join:" " }}</p>{% endif %}
         </div>
         <div class="flex items-center gap-2">
-            <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+            <span aria-hidden="true">🔗</span>
             <label for="id_lien_source" class="sr-only">Lien source</label>
             <input type="url" name="lien_source" id="id_lien_source" value="{{ donnees_editeur.lien_source }}" maxlength="500"
                    placeholder="Lien de la recette d'origine (optionnel)" @keydown.enter.prevent
-                   class="flex-1 text-sm text-gray-700 placeholder-gray-400 border-0 focus:ring-0 px-0 py-1 bg-transparent">
+                   class="flex-1 text-sm text-cacao-700 placeholder-cacao-400 border-0 focus:ring-0 focus:outline-none px-0 py-1 bg-transparent">
         </div>
-        {% if form.lien_source.errors %}<p class="text-sm text-red-600">{{ form.lien_source.errors|join:" " }}</p>{% endif %}
+        {% if form.lien_source.errors %}<p class="text-sm font-semibold text-tomate-700">{{ form.lien_source.errors|join:" " }}</p>{% endif %}
     </section>
 
     {# --- Temps et moments --- #}
-    <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
-            <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wide mb-4">Temps</h2>
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="carte p-5 md:p-6">
+            <h2 class="titre text-xl mb-4">Temps</h2>
             <div class="space-y-3">
                 <div class="flex items-center justify-between gap-3">
-                    <label for="id_temps_preparation" class="text-sm font-medium text-gray-700">Préparation</label>
-                    <div class="flex items-center gap-1">
-                        <button type="button" @click="ajusterTemps('prep', -5)" aria-label="Moins 5 minutes de préparation" class="w-9 h-9 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold cursor-pointer">−</button>
+                    <label for="id_temps_preparation" class="font-bold whitespace-nowrap text-sm sm:text-base"><span aria-hidden="true">🔪</span> Préparation</label>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" @click="ajusterTemps('prep', -5)" aria-label="Moins 5 minutes de préparation" class="btn-icone bg-creme-100 font-black">−</button>
                         <input type="number" name="temps_preparation" id="id_temps_preparation" x-model.number="prep" min="0" max="32767" inputmode="numeric"
-                               class="w-16 text-center bg-white border border-gray-200 rounded-lg p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                        <button type="button" @click="ajusterTemps('prep', 5)" aria-label="Plus 5 minutes de préparation" class="w-9 h-9 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold cursor-pointer">+</button>
-                        <span class="text-sm text-gray-400 w-8">min</span>
+                               class="champ w-14 px-1 py-2 text-center font-bold">
+                        <button type="button" @click="ajusterTemps('prep', 5)" aria-label="Plus 5 minutes de préparation" class="btn-icone bg-creme-100 font-black">+</button>
+                        <span class="text-sm text-cacao-600 w-7">min</span>
                     </div>
                 </div>
                 <div class="flex items-center justify-between gap-3">
-                    <label for="id_temps_cuisson" class="text-sm font-medium text-gray-700">Cuisson</label>
-                    <div class="flex items-center gap-1">
-                        <button type="button" @click="ajusterTemps('cuisson', -5)" aria-label="Moins 5 minutes de cuisson" class="w-9 h-9 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold cursor-pointer">−</button>
+                    <label for="id_temps_cuisson" class="font-bold whitespace-nowrap text-sm sm:text-base"><span aria-hidden="true">🔥</span> Cuisson</label>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" @click="ajusterTemps('cuisson', -5)" aria-label="Moins 5 minutes de cuisson" class="btn-icone bg-creme-100 font-black">−</button>
                         <input type="number" name="temps_cuisson" id="id_temps_cuisson" x-model.number="cuisson" min="0" max="32767" inputmode="numeric"
-                               class="w-16 text-center bg-white border border-gray-200 rounded-lg p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                        <button type="button" @click="ajusterTemps('cuisson', 5)" aria-label="Plus 5 minutes de cuisson" class="w-9 h-9 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold cursor-pointer">+</button>
-                        <span class="text-sm text-gray-400 w-8">min</span>
+                               class="champ w-14 px-1 py-2 text-center font-bold">
+                        <button type="button" @click="ajusterTemps('cuisson', 5)" aria-label="Plus 5 minutes de cuisson" class="btn-icone bg-creme-100 font-black">+</button>
+                        <span class="text-sm text-cacao-600 w-7">min</span>
                     </div>
                 </div>
-                <p class="text-sm text-gray-500 pt-2 border-t border-gray-100">
-                    Total : <strong class="text-gray-800" x-text="total + ' min'"></strong>
+                <p class="flex items-center justify-between text-sm pt-3 border-t border-creme-200">
+                    <span class="font-bold text-tomate-700"><span aria-hidden="true">⏱</span> Total</span>
+                    <strong class="font-display text-lg text-tomate-800" x-text="dureeLisible(total)"></strong>
                 </p>
                 {% if form.temps_preparation.errors or form.temps_cuisson.errors %}
-                <p class="text-sm text-red-600">{{ form.temps_preparation.errors|join:" " }} {{ form.temps_cuisson.errors|join:" " }}</p>
+                <p class="text-sm font-semibold text-tomate-700">{{ form.temps_preparation.errors|join:" " }} {{ form.temps_cuisson.errors|join:" " }}</p>
                 {% endif %}
             </div>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
-            <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wide mb-1">Moments du repas</h2>
-            <p class="text-xs text-gray-400 mb-4">Aucun coché = proposée à tous les repas.</p>
-            <div class="flex flex-wrap gap-2">
+        <div class="carte p-5 md:p-6">
+            <h2 class="titre text-xl mb-1">Pour quel repas&nbsp;?</h2>
+            <p class="text-sm text-cacao-600 mb-4">Aucun choisi = la recette peut sortir à tous les repas.</p>
+            <div class="grid grid-cols-2 gap-2">
                 {% for choix in form.moments %}
-                <label class="cursor-pointer select-none">
-                    <input type="checkbox" name="{{ choix.data.name }}" value="{{ choix.data.value }}" class="peer sr-only" {% if choix.data.selected %}checked{% endif %}>
-                    <span class="inline-block px-4 py-2 rounded-full text-sm font-medium border border-gray-200 text-gray-600 bg-white hover:bg-gray-50 transition-colors peer-checked:bg-amber-100 peer-checked:border-amber-300 peer-checked:text-amber-900 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400">
-                        {{ choix.choice_label }}
-                    </span>
+                {% with code=choix.data.value.instance.code %}
+                <label class="flex items-center gap-2 rounded-2xl border-2 border-creme-200 bg-white px-3 py-2.5 font-bold cursor-pointer select-none transition hover:border-cacao-300 has-focus-visible:ring-2 has-focus-visible:ring-tomate-400 {{ code|moment:'choix' }}">
+                    <input type="checkbox" name="{{ choix.data.name }}" value="{{ choix.data.value }}" class="sr-only" {% if choix.data.selected %}checked{% endif %}>
+                    <span class="text-2xl" aria-hidden="true">{{ code|moment:"emoji" }}</span>
+                    {{ choix.choice_label }}
                 </label>
+                {% endwith %}
                 {% endfor %}
             </div>
-            {% if form.moments.errors %}<p class="text-sm text-red-600 mt-2">{{ form.moments.errors|join:" " }}</p>{% endif %}
+            {% if form.moments.errors %}<p class="text-sm font-semibold text-tomate-700 mt-2">{{ form.moments.errors|join:" " }}</p>{% endif %}
         </div>
     </section>
 
     {# --- Ingrédients et étapes --- #}
-    <section class="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-5">
-            <div class="flex items-baseline justify-between mb-1">
-                <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wide">Ingrédients</h2>
-                <span class="text-xs text-gray-400" x-text="nbRemplies('ingredients') || ''"></span>
+    <section class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+        <div class="lg:col-span-2 carte p-5 md:p-6">
+            <div class="flex items-baseline justify-between">
+                <h2 class="titre text-xl">Ingrédients</h2>
+                <span class="text-sm font-bold text-cacao-600" x-text="nbRemplies('ingredients') || ''"></span>
             </div>
-            <p class="text-xs text-gray-400 mb-3">Entrée = ligne suivante · coller plusieurs lignes d'un coup</p>
+            <p class="text-xs text-cacao-600 mb-3">Entrée = ligne suivante · tu peux coller une liste entière</p>
             <input type="hidden" name="ingredients" :value="texteListe('ingredients')">
             <ul class="space-y-1.5">
                 <template x-for="item in ingredients" :key="item.id">
                     <li class="flex items-center gap-2 group">
-                        <span class="w-1.5 h-1.5 rounded-full bg-indigo-300 shrink-0" aria-hidden="true"></span>
+                        <span class="w-2 h-2 rounded-full bg-tomate-300 shrink-0" aria-hidden="true"></span>
                         <input type="text" :id="'ingredients-' + item.id" x-model="item.texte" list="suggestions-ingredients"
                                placeholder="ex : 200 g de farine" aria-label="Ingrédient" autocomplete="off"
                                @keydown.enter="entree('ingredients', item, $event)"
                                @keydown.backspace="effacer('ingredients', item, $event)"
                                @paste="coller('ingredients', item, $event)"
-                               class="flex-1 min-w-0 bg-gray-50 border border-transparent hover:border-gray-200 rounded-lg px-3 py-2 text-sm focus:bg-white focus:ring-indigo-500 focus:border-indigo-500">
+                               class="flex-1 min-w-0 bg-creme-50 border border-transparent hover:border-creme-300 rounded-xl px-3 py-2 text-sm focus:bg-white focus:border-tomate-400 focus:ring-4 focus:ring-tomate-100 focus:outline-none transition">
                         <button type="button" @click="supprimer('ingredients', item.id)" aria-label="Retirer l'ingrédient"
-                                class="w-7 h-7 rounded-md text-gray-300 hover:text-red-500 hover:bg-red-50 flex items-center justify-center cursor-pointer md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">✕</button>
+                                class="btn-icone w-7 h-7 text-cacao-300 hover:text-tomate-700 hover:bg-tomate-50 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">✕</button>
                     </li>
                 </template>
             </ul>
             <button type="button" @click="ajouter('ingredients')"
-                    class="mt-3 w-full text-sm font-medium text-indigo-600 border border-dashed border-indigo-200 rounded-lg py-2 hover:bg-indigo-50 transition-colors cursor-pointer">
+                    class="mt-3 w-full text-sm font-extrabold text-tomate-700 border-2 border-dashed border-tomate-200 rounded-2xl py-2 hover:bg-tomate-50 transition cursor-pointer">
                 + Ajouter un ingrédient
             </button>
         </div>
 
-        <div class="lg:col-span-3 bg-white rounded-xl shadow-sm border border-gray-100 p-5">
-            <div class="flex items-baseline justify-between mb-1">
-                <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wide">Étapes</h2>
-                <span class="text-xs text-gray-400" x-text="nbRemplies('etapes') || ''"></span>
+        <div class="lg:col-span-3 carte p-5 md:p-6">
+            <div class="flex items-baseline justify-between">
+                <h2 class="titre text-xl">Préparation</h2>
+                <span class="text-sm font-bold text-cacao-600" x-text="nbRemplies('etapes') ? nbRemplies('etapes') + ' étape(s)' : ''"></span>
             </div>
-            <p class="text-xs text-gray-400 mb-3">Entrée = étape suivante · flèches pour réordonner</p>
+            <p class="text-xs text-cacao-600 mb-3">Entrée = étape suivante · Alt+↑/↓ ou les flèches pour réordonner</p>
             <input type="hidden" name="etapes" :value="texteListe('etapes')">
             <ol class="space-y-2">
                 <template x-for="(item, index) in etapes" :key="item.id">
                     <li class="flex items-start gap-2 group">
-                        <span class="mt-1.5 w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0" x-text="index + 1"></span>
+                        <span class="mt-1 w-8 h-8 rounded-full bg-tomate-600 text-white text-sm font-display font-bold flex items-center justify-center shrink-0" x-text="index + 1"></span>
                         <textarea :id="'etapes-' + item.id" x-model="item.texte" rows="1" aria-label="Étape"
                                   placeholder="Décris l'étape…"
                                   x-effect="item.texte; $nextTick(() => redimensionner($el))"
@@ -179,36 +178,37 @@
                                   @keydown.alt.up.prevent="deplacer('etapes', item.id, -1)"
                                   @keydown.alt.down.prevent="deplacer('etapes', item.id, 1)"
                                   @paste="coller('etapes', item, $event)"
-                                  class="flex-1 min-w-0 resize-none overflow-hidden bg-gray-50 border border-transparent hover:border-gray-200 rounded-lg px-3 py-2 text-sm leading-relaxed focus:bg-white focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+                                  class="flex-1 min-w-0 resize-none overflow-hidden bg-creme-50 border border-transparent hover:border-creme-300 rounded-xl px-3 py-2 text-sm leading-relaxed focus:bg-white focus:border-tomate-400 focus:ring-4 focus:ring-tomate-100 focus:outline-none transition"></textarea>
                         <div class="flex flex-col md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
                             <button type="button" @click="deplacer('etapes', item.id, -1)" :disabled="index === 0" aria-label="Monter l'étape"
-                                    class="w-7 h-5 text-xs text-gray-400 hover:text-indigo-600 disabled:opacity-30 cursor-pointer">▲</button>
+                                    class="w-7 h-5 text-xs text-cacao-400 hover:text-tomate-700 disabled:opacity-30 cursor-pointer">▲</button>
                             <button type="button" @click="deplacer('etapes', item.id, 1)" :disabled="index === etapes.length - 1" aria-label="Descendre l'étape"
-                                    class="w-7 h-5 text-xs text-gray-400 hover:text-indigo-600 disabled:opacity-30 cursor-pointer">▼</button>
+                                    class="w-7 h-5 text-xs text-cacao-400 hover:text-tomate-700 disabled:opacity-30 cursor-pointer">▼</button>
                         </div>
                         <button type="button" @click="supprimer('etapes', item.id)" aria-label="Retirer l'étape"
-                                class="mt-1.5 w-7 h-7 rounded-md text-gray-300 hover:text-red-500 hover:bg-red-50 flex items-center justify-center cursor-pointer md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">✕</button>
+                                class="mt-1 btn-icone w-7 h-7 text-cacao-300 hover:text-tomate-700 hover:bg-tomate-50 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">✕</button>
                     </li>
                 </template>
             </ol>
             <button type="button" @click="ajouter('etapes')"
-                    class="mt-3 w-full text-sm font-medium text-indigo-600 border border-dashed border-indigo-200 rounded-lg py-2 hover:bg-indigo-50 transition-colors cursor-pointer">
+                    class="mt-3 w-full text-sm font-extrabold text-tomate-700 border-2 border-dashed border-tomate-200 rounded-2xl py-2 hover:bg-tomate-50 transition cursor-pointer">
                 + Ajouter une étape
             </button>
         </div>
     </section>
 
     {# --- Tags --- #}
-    <section class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
-        <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wide mb-3">Tags</h2>
+    <section class="carte p-5 md:p-6">
+        <h2 class="titre text-xl mb-1">Tags</h2>
+        <p class="text-sm text-cacao-600 mb-3">Pour filtrer tes recettes et ton menu : rapide, végé, hiver…</p>
         <template x-for="tag in tags" :key="tag">
             <input type="hidden" name="tags_noms" :value="tag">
         </template>
 
-        <div class="flex flex-wrap items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-2 py-2 focus-within:ring-2 focus-within:ring-indigo-500 focus-within:bg-white"
+        <div class="flex flex-wrap items-center gap-2 bg-creme-50 border border-creme-300 rounded-2xl px-2 py-2 transition focus-within:bg-white focus-within:border-tomate-400 focus-within:ring-4 focus-within:ring-tomate-100"
              @click="$refs.saisieTag.focus()">
             <template x-for="tag in tags" :key="tag">
-                <span class="inline-flex items-center gap-1 pl-3 pr-1 py-1 rounded-full bg-indigo-600 text-white text-sm font-medium">
+                <span class="inline-flex items-center gap-1 pl-3 pr-1 py-1 rounded-full bg-tomate-600 text-white text-sm font-bold">
                     <span x-text="'#' + tag"></span>
                     <button type="button" @click.stop="retirerTag(tag)" :aria-label="'Retirer le tag ' + tag"
                             class="w-5 h-5 rounded-full hover:bg-white/20 flex items-center justify-center text-xs cursor-pointer">✕</button>
@@ -216,43 +216,34 @@
             </template>
             <input type="text" x-ref="saisieTag" x-model="saisieTag" @keydown="toucheTag($event)" @input.stop
                    :placeholder="tags.length ? 'Autre tag…' : 'Ajouter un tag (Entrée pour valider)'" aria-label="Ajouter un tag" autocomplete="off"
-                   class="flex-1 min-w-[10rem] bg-transparent border-0 focus:ring-0 text-sm px-1 py-1">
+                   class="flex-1 min-w-[10rem] bg-transparent border-0 focus:ring-0 focus:outline-none text-sm px-1 py-1">
         </div>
 
         <div class="flex flex-wrap gap-2 mt-3" x-show="tagsProposes.length || nouveauTagPossible">
             <button type="button" x-show="nouveauTagPossible" @click="ajouterTag(saisieTag)"
-                    class="px-3 py-1 rounded-full text-sm font-medium border border-dashed border-indigo-300 text-indigo-700 hover:bg-indigo-50 cursor-pointer">
+                    class="pastille border-dashed border-tomate-300 text-tomate-700 hover:bg-tomate-50">
                 + Créer « <span x-text="saisieTag.trim()"></span> »
             </button>
             <template x-for="tag in tagsProposes" :key="tag">
-                <button type="button" @click="ajouterTag(tag)"
-                        class="px-3 py-1 rounded-full text-sm font-medium border border-gray-200 text-gray-600 bg-white hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-700 cursor-pointer"
-                        x-text="'#' + tag"></button>
+                <button type="button" @click="ajouterTag(tag)" class="pastille hover:bg-tomate-50 hover:text-tomate-800" x-text="'#' + tag"></button>
             </template>
         </div>
     </section>
 
     {# --- Barre d'enregistrement --- #}
-    <div class="sticky bottom-24 z-30">
-        <div class="bg-white/95 backdrop-blur border border-gray-200 shadow-lg rounded-2xl px-4 py-3 flex flex-wrap items-center justify-end gap-2">
-            <span class="mr-auto text-xs text-gray-400 hidden sm:inline">
-                <span x-show="modifie" style="display: none;">Modifications non enregistrées · </span>Ctrl+S pour enregistrer
+    <div class="sticky bottom-20 md:bottom-4 z-30">
+        <div class="bg-white/95 backdrop-blur border border-creme-300 shadow-assiette-haute rounded-full pl-5 pr-2 py-2 flex items-center justify-end gap-2">
+            <span class="mr-auto text-xs font-semibold text-cacao-600 hidden sm:inline">
+                <span x-show="modifie" style="display: none;" class="text-tomate-700">● Non enregistré · </span>Ctrl+S pour enregistrer
             </span>
             <a href="{% if object %}{% url 'recette_detail' pk=object.pk %}{% else %}{% url 'recette_list' %}{% endif %}"
-               @click="modifie = false"
-               class="px-4 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900">
-                Annuler
-            </a>
+               @click="modifie = false" class="btn btn-discret px-3">Annuler</a>
             {% if not object %}
-            <button type="submit" name="_continuer" value="1"
-                    class="px-4 py-2.5 rounded-lg text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-100 cursor-pointer">
-                Enregistrer et en ajouter une autre
+            <button type="submit" name="_continuer" value="1" class="btn btn-secondaire px-3 sm:px-5">
+                <span class="sm:hidden">+ Autre</span><span class="hidden sm:inline">Enregistrer et en ajouter une autre</span>
             </button>
             {% endif %}
-            <button type="submit"
-                    class="px-6 py-2.5 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-md cursor-pointer">
-                Enregistrer
-            </button>
+            <button type="submit" class="btn btn-primaire">Enregistrer</button>
         </div>
     </div>
 </form>

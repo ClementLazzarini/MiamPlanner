@@ -1,0 +1,5 @@
+{% comment %}Lien de la barre de navigation du haut (écrans larges). Paramètres : cle, url_name, libelle, emoji.{% endcomment %}
+<a href="{% url url_name %}" {% if section == cle %}aria-current="page"{% endif %}
+   class="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-extrabold transition-colors {% if section == cle %}bg-tomate-100 text-tomate-800{% else %}text-cacao-600 hover:bg-creme-200/70 hover:text-cacao-900{% endif %}">
+    <span aria-hidden="true">{{ emoji }}</span>{{ libelle }}
+</a>

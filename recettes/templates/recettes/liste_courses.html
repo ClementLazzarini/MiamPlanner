@@ -6,66 +6,84 @@
 {% block content %}
 <div class="max-w-2xl mx-auto" {% if articles %}x-data="listeCourses('{{ menu.pk }}')"{% endif %}>
 
-    <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
-        <div class="text-center md:text-left">
-            <h1 class="text-3xl font-extrabold text-gray-800 tracking-tight">🛒 Liste de courses</h1>
-            <p class="text-sm text-gray-500 mt-1">
-                {% if articles %}
-                    <span x-text="restants"></span> article(s) à prendre sur {{ articles|length }}
-                {% else %}
-                    Calculée à partir de ton menu de la semaine.
-                {% endif %}
-            </p>
-        </div>
-        <a href="{% url 'mon_menu' %}" class="text-sm text-gray-500 hover:text-indigo-600">← Retour au menu</a>
+    <a href="{% url 'mon_menu' %}" class="btn btn-discret -ml-3 mb-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        Mon menu
+    </a>
+    <div class="mb-5">
+        <p class="surtitre">Pour ton menu</p>
+        <h1 class="titre text-4xl md:text-5xl">Liste de courses</h1>
     </div>
 
     {% if articles %}
-    <div class="flex flex-wrap gap-2 mb-4">
-        <button type="button" @click="copier()" class="text-sm font-medium px-4 py-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors cursor-pointer">
-            <span x-show="!copie">📋 Copier la liste</span>
-            <span x-show="copie" style="display: none;">✅ Copiée !</span>
-        </button>
-        <button type="button" x-show="partageDispo" style="display: none;" @click="partager()" class="text-sm font-medium px-4 py-2 rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer">
-            📤 Partager
-        </button>
-        <button type="button" x-show="coches.length" style="display: none;" @click="toutDecocher()" class="text-sm font-medium px-4 py-2 rounded-lg text-gray-500 hover:text-gray-800 transition-colors cursor-pointer">
-            Tout décocher
-        </button>
+    <div class="carte p-4 mb-4 sticky top-[4.75rem] z-20">
+        <div class="flex items-center justify-between gap-3 text-sm font-bold">
+            <span><span x-text="{{ articles|length }} - restants"></span> / {{ articles|length }} dans le panier</span>
+            <span x-show="restants === 0" style="display: none;" class="text-basilic-700">🎉 Tout est pris&nbsp;!</span>
+        </div>
+        <div class="h-2.5 rounded-full bg-creme-200 mt-2 overflow-hidden" role="progressbar" aria-label="Avancement des courses"
+             aria-valuemin="0" aria-valuemax="{{ articles|length }}" :aria-valuenow="{{ articles|length }} - restants">
+            <div class="h-full rounded-full bg-basilic-500 transition-all duration-500" :style="`width: ${100 * ({{ articles|length }} - restants) / {{ articles|length }}}%`"></div>
+        </div>
+        <div class="flex flex-wrap gap-2 mt-3">
+            <button type="button" @click="copier()" class="btn btn-secondaire py-2 px-4">
+                <span x-show="!copie">📋 Copier</span>
+                <span x-show="copie" style="display: none;">✅ Copiée&nbsp;!</span>
+            </button>
+            <button type="button" x-show="partageDispo" style="display: none;" @click="partager()" class="btn btn-secondaire py-2 px-4">📤 Partager</button>
+            <div x-data="ecranAllume()" x-show="dispo" style="display: none;">
+                <button type="button" @click="basculer()" :aria-pressed="actif" class="btn py-2 px-4"
+                        :class="actif ? 'bg-moutarde-200 text-moutarde-900 border border-moutarde-300' : 'btn-secondaire'">💡 <span x-text="actif ? 'Écran allumé' : 'Mode magasin'">Mode magasin</span></button>
+            </div>
+            <button type="button" x-show="coches.length" style="display: none;" @click="toutDecocher()" class="btn btn-discret py-2 px-3">↺ Tout décocher</button>
+        </div>
     </div>
 
-    <ul class="bg-white rounded-xl shadow-sm border border-gray-100 divide-y divide-gray-100">
-        {% for article in articles %}
-        <li data-article="{{ article.cle }}" data-texte="{% if article.nb > 1 %}{{ article.texte }} (×{{ article.nb }}){% else %}{{ article.texte }}{% endif %}">
-            <label class="flex items-start gap-3 px-4 py-3 cursor-pointer hover:bg-gray-50 transition-colors">
-                <input type="checkbox" class="mt-1 w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                       :checked="estCoche('{{ article.cle|escapejs }}')" @change="basculer('{{ article.cle|escapejs }}')">
-                <span class="flex-1" :class="estCoche('{{ article.cle|escapejs }}') && 'line-through text-gray-400'">
-                    <span class="font-medium">{{ article.texte }}</span>
-                    {% if article.nb > 1 %}<span class="ml-1 text-xs font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">×{{ article.nb }}</span>{% endif %}
-                    <span class="block text-xs text-gray-400">{{ article.recettes|join:", " }}</span>
-                </span>
-            </label>
-        </li>
-        {% endfor %}
-    </ul>
+    {% regroup articles by rayon.nom as rayons %}
+    {% for groupe in rayons %}
+    <section class="carte overflow-hidden mb-3" aria-labelledby="rayon-{{ forloop.counter }}">
+        <h2 id="rayon-{{ forloop.counter }}" class="flex items-center gap-2 px-4 pt-3 pb-2 font-display font-bold text-lg">
+            <span aria-hidden="true">{{ groupe.list.0.rayon.emoji }}</span>{{ groupe.grouper }}
+            <span class="font-sans text-xs font-bold text-cacao-500">{{ groupe.list|length }}</span>
+        </h2>
+        <ul class="flex flex-col">
+            {% for article in groupe.list %}
+            <li data-article="{{ article.cle }}" data-rayon="{{ article.rayon.emoji }} {{ article.rayon.nom }}"
+                data-texte="{% if article.nb > 1 %}{{ article.texte }} (×{{ article.nb }}){% else %}{{ article.texte }}{% endif %}"
+                :style="estCoche($el.dataset.article) ? 'order: 1' : ''" class="border-t border-creme-100">
+                <label class="flex items-start gap-3 px-4 py-3 cursor-pointer hover:bg-creme-50 transition-colors">
+                    <input type="checkbox" class="peer sr-only" :checked="estCoche($el.closest('li').dataset.article)" @change="basculer($el.closest('li').dataset.article)">
+                    <span class="mt-0.5 w-6 h-6 shrink-0 rounded-full border-2 border-creme-300 flex items-center justify-center text-xs font-black text-transparent transition peer-checked:bg-basilic-500 peer-checked:border-basilic-500 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-tomate-400" aria-hidden="true">✓</span>
+                    <span class="flex-1 transition-colors" :class="estCoche($el.closest('li').dataset.article) && 'line-through text-cacao-400'">
+                        <span class="font-bold">{{ article.texte }}</span>
+                        {% if article.nb > 1 %}<span class="puce bg-moutarde-100 text-moutarde-900 ml-1">×{{ article.nb }}</span>{% endif %}
+                        <span class="block text-xs text-cacao-600">{{ article.recettes|join:", " }}</span>
+                    </span>
+                </label>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endfor %}
 
     {% if sans_ingredients %}
-    <p class="text-xs text-gray-400 mt-4">
+    <p class="text-xs text-cacao-600 mt-4">
         Sans ingrédients renseignés :
-        {% for recette in sans_ingredients %}<a href="{% url 'recette_modifier' pk=recette.pk %}" class="underline hover:text-indigo-600">{{ recette.nom }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+        {% for recette in sans_ingredients %}<a href="{% url 'recette_modifier' pk=recette.pk %}" class="font-bold underline hover:text-tomate-700">{{ recette.nom }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
     </p>
     {% endif %}
 
     {% else %}
-    <div class="flex flex-col items-center justify-center py-16 text-center bg-white rounded-xl border-2 border-dashed border-gray-200">
-        <h2 class="text-xl font-bold text-gray-800 mb-2">Rien à acheter pour l'instant</h2>
-        <p class="text-gray-500 mb-6 max-w-sm">
-            {% if menu %}Les recettes de ton menu n'ont pas d'ingrédients renseignés.{% else %}Génère d'abord ton menu de la semaine.{% endif %}
-        </p>
-        <a href="{% url 'generateur' %}" class="bg-indigo-600 text-white px-6 py-3 rounded-full shadow-lg hover:bg-indigo-700 transition-all font-semibold">
-            Aller au Générateur ✨
-        </a>
+    <div class="carte overflow-hidden text-center">
+        <div class="vichy h-2" aria-hidden="true"></div>
+        <div class="py-14 px-6">
+            <p class="text-6xl mb-4" aria-hidden="true">🧺</p>
+            <h2 class="titre text-3xl mb-2">Rien à acheter pour l'instant</h2>
+            <p class="text-cacao-600 mb-8 max-w-sm mx-auto">
+                {% if menu %}Les recettes de ton menu n'ont pas d'ingrédients renseignés.{% else %}Génère d'abord ton menu de la semaine : la liste se remplit toute seule.{% endif %}
+            </p>
+            <a href="{% url 'generateur' %}" class="btn btn-primaire py-3 px-6 text-base">🎲 Planifier ma semaine</a>
+        </div>
     </div>
     {% endif %}
 </div>

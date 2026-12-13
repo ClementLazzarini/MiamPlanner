@@ -1,6 +1,9 @@
 import re
 
 from django.db import models
+from django.utils.functional import cached_property
+
+from .cuisine import illustration, sans_accents
 
 # Puces ou numérotation en début de ligne : "- ", "• ", "* ", "1. ", "2) ", "3 - "...
 # La numérotation doit être suivie d'un espace pour ne pas abîmer "3-4 pommes" ou "2.5 kg".
@@ -82,6 +85,16 @@ class Recette(models.Model):
     @property
     def liste_etapes(self) -> list[str]:
         return lignes_propres(self.etapes)
+
+    @cached_property
+    def illustration(self) -> dict:
+        """Émoji et couleur de fond qui représentent la recette (voir cuisine.illustration)."""
+        return illustration(self.nom)
+
+    @property
+    def texte_recherche(self) -> str:
+        """Nom et ingrédients sans accents, pour la recherche instantanée de la liste."""
+        return ' '.join(sans_accents(f"{self.nom} {self.ingredients}").split())
 
 
 class Menu(models.Model):

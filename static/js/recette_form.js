@@ -18,10 +18,6 @@ function decouperLignes(texte) {
     return texte.split(/\r?\n/).map(nettoyerLigne).filter(Boolean);
 }
 
-function sansAccents(texte) {
-    return texte.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
-}
-
 /** "1h30" -> 90, "45 min" -> 45, "1 heure" -> 60 ; null si aucune durée reconnue. */
 function enMinutes(texte) {
     const heures = texte.match(/(\d+)\s*h(?:eures?)?\s*(\d+)?/i);

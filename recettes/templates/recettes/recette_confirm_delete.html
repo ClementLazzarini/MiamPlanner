@@ -1,13 +1,21 @@
 {% extends "base.html" %}
 
+{% block title %}Supprimer {{ object.nom }} · MiamPlanner{% endblock %}
+
 {% block content %}
-    <h1 class="font-bold text-2xl mb-4 text-center">Supprimer la recette</h1>
-
-    <p class="mb-8 text-center">Es-tu sûr de vouloir supprimer la recette : <strong>{{ object.nom }}</strong> ?</p>
-
-    <form method="post" class="flex items-center gap-4 justify-center">
-        {% csrf_token %}
-        <button type="submit" class="bg-red-600 text-white font-bold rounded p-4 hover:bg-red-800 cursor-pointer">Oui, supprimer</button>
-        <a href="{% url 'recette_detail' pk=object.pk %}" class="text-gray-600 hover:text-gray-900 underline">Annuler</a>
-    </form>
+<div class="max-w-md mx-auto mt-6 carte overflow-hidden text-center">
+    <div class="{{ object.illustration.teinte }} py-8">
+        <span class="text-7xl grayscale-[40%]" aria-hidden="true">{{ object.illustration.emoji }}</span>
+    </div>
+    <div class="p-6">
+        <h1 class="titre text-2xl mb-2">Supprimer cette recette&nbsp;?</h1>
+        <p class="text-cacao-700 mb-1"><strong>{{ object.nom }}</strong> sera retirée de ton carnet.</p>
+        <p class="text-sm text-cacao-600 mb-6">Si elle est dans ton menu, son créneau deviendra vide. C'est définitif.</p>
+        <form method="post" class="flex flex-col-reverse sm:flex-row gap-2 justify-center">
+            {% csrf_token %}
+            <a href="{% url 'recette_detail' pk=object.pk %}" class="btn btn-secondaire">Non, la garder</a>
+            <button type="submit" class="btn bg-tomate-700 text-white hover:bg-tomate-800">Oui, supprimer</button>
+        </form>
+    </div>
+</div>
 {% endblock %}

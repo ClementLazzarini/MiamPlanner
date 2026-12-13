@@ -2,14 +2,177 @@
 
 /*
  * Fichiers analysés par Tailwind pour générer le CSS final (chemins relatifs à ce fichier).
- * `recettes/` couvre les templates de l'app et les classes des widgets dans forms.py.
+ * `recettes/` couvre les templates de l'app et les classes écrites dans cuisine.py.
  */
 @source "../../../templates";
 @source "../../../recettes";
 @source "../../../static/js";
 
+/*
+ * Identité « cuisine » : une palette tirée du garde-manger.
+ *  - tomate   : couleur principale (actions, éléments actifs)
+ *  - basilic  : succès, légumes, midi
+ *  - moutarde : petit-déjeuner, mises en avant
+ *  - crème    : fonds (papier de livre de cuisine)
+ *  - cacao    : textes et bordures, à la place des gris
+ */
+@theme {
+  --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-display: "Fraunces", ui-serif, Georgia, "Times New Roman", serif;
+
+  --color-tomate-50: #fff4ef;
+  --color-tomate-100: #ffe4d8;
+  --color-tomate-200: #ffc6ae;
+  --color-tomate-300: #ff9f7a;
+  --color-tomate-400: #f9714a;
+  --color-tomate-500: #e8522a;
+  --color-tomate-600: #c93f1c;
+  --color-tomate-700: #a33217;
+  --color-tomate-800: #812b18;
+  --color-tomate-900: #692617;
+
+  --color-basilic-50: #f2f8ef;
+  --color-basilic-100: #e0eed8;
+  --color-basilic-200: #c2ddb3;
+  --color-basilic-300: #9cc685;
+  --color-basilic-400: #76ab5c;
+  --color-basilic-500: #588f40;
+  --color-basilic-600: #447231;
+  --color-basilic-700: #375a29;
+  --color-basilic-800: #2e4824;
+  --color-basilic-900: #273d20;
+
+  --color-moutarde-50: #fffaeb;
+  --color-moutarde-100: #fff1c6;
+  --color-moutarde-200: #ffe289;
+  --color-moutarde-300: #ffcd4c;
+  --color-moutarde-400: #fbb625;
+  --color-moutarde-500: #e5960c;
+  --color-moutarde-600: #c27207;
+  --color-moutarde-700: #9a520a;
+  --color-moutarde-800: #7d4110;
+  --color-moutarde-900: #683611;
+
+  --color-creme-50: #fffcf7;
+  --color-creme-100: #fdf6ea;
+  --color-creme-200: #f6e9d3;
+  --color-creme-300: #ecd7b6;
+
+  --color-cacao-50: #faf6f3;
+  --color-cacao-100: #f1e9e2;
+  --color-cacao-200: #e2d3c6;
+  --color-cacao-300: #cbb29e;
+  --color-cacao-400: #ad8c74;
+  --color-cacao-500: #91705a;
+  --color-cacao-600: #76594a;
+  --color-cacao-700: #5e463b;
+  --color-cacao-800: #463530;
+  --color-cacao-900: #2f2420;
+
+  --shadow-assiette: 0 1px 2px rgb(70 53 48 / 0.06), 0 12px 32px -16px rgb(70 53 48 / 0.28);
+  --shadow-assiette-haute: 0 2px 4px rgb(70 53 48 / 0.08), 0 20px 40px -18px rgb(70 53 48 / 0.4);
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    background-color: var(--color-moutarde-200);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-tomate-500);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Carte « assiette » : surface blanche posée sur la nappe crème. */
+  .carte {
+    @apply rounded-3xl border border-creme-200 bg-white shadow-assiette;
+  }
+
+  .titre {
+    @apply font-display font-extrabold tracking-tight text-cacao-900;
+  }
+
+  .surtitre {
+    @apply text-xs font-extrabold uppercase tracking-[0.18em] text-tomate-600;
+  }
+
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-extrabold whitespace-nowrap transition duration-200 select-none active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+  }
+
+  .btn-primaire {
+    @apply bg-tomate-600 text-white shadow-sm shadow-tomate-900/20 hover:bg-tomate-700;
+  }
+
+  .btn-secondaire {
+    @apply border border-creme-300 bg-white text-cacao-800 hover:border-tomate-200 hover:bg-tomate-50 hover:text-tomate-800;
+  }
+
+  .btn-discret {
+    @apply text-cacao-600 hover:bg-creme-200/70 hover:text-cacao-900;
+  }
+
+  .btn-danger {
+    @apply text-tomate-700 hover:bg-tomate-50 hover:text-tomate-800;
+  }
+
+  .btn-icone {
+    @apply inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-cacao-500 transition hover:bg-creme-200 hover:text-cacao-900;
+  }
+
+  .champ {
+    @apply w-full rounded-2xl border border-creme-300 bg-white px-4 py-2.5 text-cacao-900 transition placeholder:text-cacao-400 focus:border-tomate-400 focus:ring-4 focus:ring-tomate-100 focus:outline-none;
+  }
+
+  .puce {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap;
+  }
+
+  /* Pastille à cocher (filtres, tags, moments) : le <label> contient un input caché. */
+  .pastille {
+    @apply inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-creme-300 bg-white px-3.5 py-1.5 text-sm font-bold whitespace-nowrap text-cacao-700 transition select-none hover:border-cacao-300 has-checked:border-tomate-600 has-checked:bg-tomate-600 has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-tomate-400 has-focus-visible:ring-offset-2;
+  }
+}
+
+/* Nappe vichy : rappel des bistrots, en bandeau sous l'en-tête. */
+@utility vichy {
+  background-color: var(--color-creme-50);
+  background-image:
+    linear-gradient(90deg, rgb(201 63 28 / 0.55) 50%, transparent 50%),
+    linear-gradient(rgb(201 63 28 / 0.55) 50%, transparent 50%);
+  background-size: 14px 14px;
+}
+
+/* Fond de page : papier crème légèrement grainé. */
+@utility nappe {
+  background-color: var(--color-creme-100);
+  background-image: radial-gradient(rgb(70 53 48 / 0.045) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Barre de défilement masquée pour les rangées de pastilles qui défilent au doigt. */
+@utility sans-barre {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }

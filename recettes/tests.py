@@ -361,3 +361,48 @@ class MenuActionsTests(BaseTestCase):
     def test_liste_de_courses_sans_menu(self):
         Menu.objects.all().delete()
         self.assertContains(self.client.get(reverse('liste_courses')), 'abord ton menu de la semaine')
+
+
+class CuisineTests(TestCase):
+    def test_illustration_d_apres_le_nom(self):
+        from .cuisine import illustration
+        self.assertEqual(illustration('Gratin dauphinois')['emoji'], '🥔')
+        self.assertEqual(illustration('Pain au chocolat')['emoji'], '🥐')  # expression la plus longue
+        self.assertEqual(illustration('Riz au lait')['emoji'], '🍮')
+        self.assertEqual(illustration('Banana bread 🍰')['emoji'], '🍰')  # émoji du nom prioritaire
+        self.assertEqual(illustration('Truc mystère'), {'emoji': '🍽️', 'teinte': 'bg-creme-200'})
+
+    def test_rayons(self):
+        from .cuisine import rayon
+        cas = {
+            '3 bananes bien mûres': 'fruits-legumes',
+            '1 kg de pommes de terre': 'fruits-legumes',
+            "2 gousses d'ail": 'fruits-legumes',
+            '50 cl de lait': 'cremerie',
+            '400 ml de lait de coco': 'epicerie',
+            '3 œufs': 'cremerie',
+            '1 pâte feuilletée': 'cremerie',
+            '500 g de pâtes': 'epicerie',
+            '1 boîte de thon': 'epicerie',
+            '200 g de saumon': 'boucherie',
+            '200 g de petits pois surgelés': 'surgeles',
+            'Truc bizarre': 'autres',
+        }
+        for ingredient, code in cas.items():
+            with self.subTest(ingredient=ingredient):
+                self.assertEqual(rayon(ingredient)['code'], code)
+
+    def test_filtre_duree(self):
+        from .templatetags.miam import duree
+        self.assertEqual([duree(0), duree(45), duree(60), duree(75), duree(None)], ['0 min', '45 min', '1 h', '1 h 15', '0 min'])
+
+    def test_liste_de_courses_par_rayon(self):
+        menu = Menu.objects.create()
+        recette = Recette.objects.create(nom='Crêpes', ingredients='Sel\n2 oeufs\n250 g de farine\n3 bananes')
+        Repas.objects.create(menu=menu, jour=0, moment=Moment.objects.get(code='matin'), recette=recette)
+        articles, _ = construire_liste_courses(menu)
+        self.assertEqual(
+            [(a['rayon']['nom'], a['texte']) for a in articles],
+            [('Fruits & légumes', '3 bananes'), ('Crèmerie & frais', '2 oeufs'),
+             ('Épicerie', '250 g de farine'), ('Épicerie', 'Sel')],
+        )

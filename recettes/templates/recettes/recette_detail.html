@@ -1,112 +1,131 @@
 {% extends "base.html" %}
+{% load miam %}
 
 {% block title %}{{ recette.nom }} · MiamPlanner{% endblock %}
 
 {% block content %}
-<div class="bg-white rounded-lg shadow-xl overflow-hidden mb-20">
+{% with ingredients=recette.liste_ingredients etapes=recette.liste_etapes %}
+<div class="max-w-5xl mx-auto" x-data="modeCuisine({{ recette.pk }}, {{ etapes|length }})">
 
-    <div class="p-6 border-b border-gray-200 bg-gray-50">
-        <h1 class="text-3xl font-bold text-gray-900">{{ recette.nom }}</h1>
-    </div>
+    <a href="{% url 'recette_list' %}" onclick="retour(event)" class="btn btn-discret -ml-3 mb-3">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        Retour
+    </a>
 
-    <div class="p-6">
+    <article class="carte overflow-hidden">
+        <div class="{{ recette.illustration.teinte }} h-40 md:h-56 flex items-center justify-center">
+            <span class="text-8xl md:text-9xl drop-shadow" aria-hidden="true">{{ recette.illustration.emoji }}</span>
+        </div>
+        <div class="vichy h-2" aria-hidden="true"></div>
 
-        <dl class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-            <div>
-                <dt class="text-sm font-medium text-gray-500">Préparation</dt>
-                <dd class="text-lg font-semibold text-gray-900">{{ recette.temps_preparation }} min</dd>
+        <div class="p-5 md:p-8">
+            <div class="flex flex-wrap gap-1.5 mb-3">
+                {% for moment in recette.moments.all %}
+                <span class="puce {{ moment.code|moment:'puce' }}"><span aria-hidden="true">{{ moment.code|moment:"emoji" }}</span>{{ moment.libelle }}</span>
+                {% empty %}
+                <span class="puce bg-creme-200 text-cacao-800">🍽️ Tous les repas</span>
+                {% endfor %}
             </div>
-            <div>
-                <dt class="text-sm font-medium text-gray-500">Cuisson</dt>
-                <dd class="text-lg font-semibold text-gray-900">{{ recette.temps_cuisson }} min</dd>
-            </div>
-            {% if recette.lien_source %}
-            <div>
-                <dt class="text-sm font-medium text-gray-500">Source</dt>
-                <dd class="mt-1">
-                    <a href="{{ recette.lien_source }}" target="_blank" rel="noopener noreferrer"
-                       class="text-blue-600 hover:text-blue-800 hover:underline">
-                        Voir la recette originale
-                    </a>
-                </dd>
+
+            <h1 class="titre text-3xl md:text-5xl leading-tight">{{ recette.nom }}</h1>
+
+            <dl class="grid grid-cols-3 gap-2 md:gap-3 mt-5 max-w-lg">
+                <div class="rounded-2xl bg-creme-100 px-3 py-2.5 text-center">
+                    <dt class="text-xs font-bold text-cacao-600"><span aria-hidden="true">🔪</span> Préparation</dt>
+                    <dd class="font-display text-lg md:text-xl font-bold">{{ recette.temps_preparation|duree }}</dd>
+                </div>
+                <div class="rounded-2xl bg-creme-100 px-3 py-2.5 text-center">
+                    <dt class="text-xs font-bold text-cacao-600"><span aria-hidden="true">🔥</span> Cuisson</dt>
+                    <dd class="font-display text-lg md:text-xl font-bold">{{ recette.temps_cuisson|duree }}</dd>
+                </div>
+                <div class="rounded-2xl bg-tomate-50 px-3 py-2.5 text-center">
+                    <dt class="text-xs font-bold text-tomate-700"><span aria-hidden="true">⏱</span> Total</dt>
+                    <dd class="font-display text-lg md:text-xl font-bold text-tomate-800">{{ recette.temps_total|duree }}</dd>
+                </div>
+            </dl>
+
+            {% if recette.tags.all or recette.lien_source %}
+            <div class="flex flex-wrap items-center gap-2 mt-5">
+                {% for tag in recette.tags.all %}
+                <a href="{% url 'recette_list' %}?tag={{ tag.pk }}" class="puce bg-white border border-creme-300 text-tomate-700 hover:border-tomate-300 text-sm py-1 px-3">#{{ tag.nom }}</a>
+                {% endfor %}
+                {% if recette.lien_source %}
+                <a href="{{ recette.lien_source }}" target="_blank" rel="noopener noreferrer" class="puce bg-white border border-creme-300 text-cacao-700 hover:border-cacao-300 text-sm py-1 px-3">
+                    🔗 Recette d'origine
+                </a>
+                {% endif %}
             </div>
             {% endif %}
-        </dl>
 
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-8 mt-6">
-            <section class="md:col-span-2">
-                <h2 class="text-xl font-semibold text-gray-800 mb-3">Ingrédients</h2>
-                {% with ingredients=recette.liste_ingredients %}
-                {% if ingredients %}
-                <ul class="space-y-2">
-                    {% for ingredient in ingredients %}
-                    <li class="flex items-start gap-2 text-gray-700">
-                        <span class="mt-2 w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0" aria-hidden="true"></span>
+            <div class="flex flex-wrap gap-2 mt-6 pt-5 border-t border-creme-200">
+                <a href="{% url 'recette_modifier' pk=recette.pk %}" class="btn btn-secondaire">✏️ Modifier</a>
+                <div x-data="ecranAllume()" x-show="dispo" style="display: none;">
+                    <button type="button" @click="basculer()" :aria-pressed="actif" class="btn"
+                            :class="actif ? 'bg-moutarde-200 text-moutarde-900 border border-moutarde-300' : 'btn-secondaire'">
+                        <span aria-hidden="true">💡</span>
+                        <span x-text="actif ? 'Écran allumé' : 'Garder l\'écran allumé'">Garder l'écran allumé</span>
+                    </button>
+                </div>
+                <button type="button" x-show="commence" style="display: none;" @click="recommencer()" class="btn btn-discret">↺ Tout décocher</button>
+            </div>
+        </div>
+    </article>
+
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-5 mt-5 items-start">
+        <section class="carte p-5 md:p-6 md:col-span-2 md:sticky md:top-24" aria-labelledby="titre-ingredients">
+            <div class="flex items-baseline justify-between mb-3">
+                <h2 id="titre-ingredients" class="titre text-2xl">Ingrédients</h2>
+                {% if ingredients %}<span class="text-sm font-bold text-cacao-600"><span x-text="ingredients.length">0</span>/{{ ingredients|length }}</span>{% endif %}
+            </div>
+            {% if ingredients %}
+            <ul class="space-y-0.5 -mx-2">
+                {% for ingredient in ingredients %}
+                <li>
+                    <button type="button" @click="basculer('ingredients', {{ forloop.counter0 }})" :aria-pressed="fait('ingredients', {{ forloop.counter0 }})"
+                            class="w-full flex items-start gap-3 text-left px-2 py-2 rounded-xl hover:bg-creme-100 transition cursor-pointer"
+                            :class="fait('ingredients', {{ forloop.counter0 }}) && 'line-through text-cacao-400'">
+                        <span class="mt-0.5 w-5 h-5 rounded-full border-2 shrink-0 flex items-center justify-center text-[11px] font-black transition"
+                              :class="fait('ingredients', {{ forloop.counter0 }}) ? 'bg-basilic-500 border-basilic-500 text-white' : 'border-creme-300 text-transparent'" aria-hidden="true">✓</span>
                         <span>{{ ingredient }}</span>
-                    </li>
-                    {% endfor %}
-                </ul>
-                {% else %}
-                <p class="text-sm text-gray-400 italic">Aucun ingrédient renseigné.</p>
-                {% endif %}
-                {% endwith %}
-            </section>
-
-            <section class="md:col-span-3">
-                <h2 class="text-xl font-semibold text-gray-800 mb-3">Étapes</h2>
-                {% with etapes=recette.liste_etapes %}
-                {% if etapes %}
-                <ol class="space-y-4">
-                    {% for etape in etapes %}
-                    <li class="flex items-start gap-3 text-gray-700">
-                        <span class="w-7 h-7 rounded-full bg-indigo-600 text-white text-sm font-bold flex items-center justify-center shrink-0">{{ forloop.counter }}</span>
-                        <span class="pt-0.5 leading-relaxed">{{ etape }}</span>
-                    </li>
-                    {% endfor %}
-                </ol>
-                {% else %}
-                <p class="text-sm text-gray-400 italic">Aucune étape renseignée.</p>
-                {% endif %}
-                {% endwith %}
-            </section>
-        </div>
-
-        <div class="mt-6">
-            <h2 class="text-xl font-semibold text-gray-800 mb-3">Moments :</h2>
-            <div class="flex flex-wrap gap-2">
-                {% for moment in recette.moments.all %}
-                    <span class="bg-amber-50 text-amber-700 border border-amber-100 text-sm font-medium px-3 py-1 rounded-full">
-                        {{ moment.libelle }}
-                    </span>
-                {% empty %}
-                    <span class="text-sm text-gray-500">Tous les moments</span>
+                    </button>
+                </li>
                 {% endfor %}
-            </div>
-        </div>
+            </ul>
+            <p class="text-xs text-cacao-600 mt-3">Touche un ingrédient quand il est sorti du placard.</p>
+            {% else %}
+            <p class="text-sm text-cacao-600 italic">Aucun ingrédient renseigné.</p>
+            {% endif %}
+        </section>
 
-        {% if recette.tags.all %}
-        <div class="mt-6">
-            <h2 class="text-xl font-semibold text-gray-800 mb-3">Tags :</h2>
-            <div class="flex flex-wrap gap-2">
-                {% for tag in recette.tags.all %}
-                    <span class="bg-gray-200 text-gray-800 text-sm font-medium px-3 py-1 rounded-full">
-                        #{{ tag.nom }}
-                    </span>
+        <section class="carte p-5 md:p-6 md:col-span-3" aria-labelledby="titre-etapes">
+            <h2 id="titre-etapes" class="titre text-2xl mb-3">Préparation</h2>
+            {% if etapes %}
+            <ol class="space-y-1.5 -mx-2">
+                {% for etape in etapes %}
+                <li>
+                    <button type="button" @click="basculer('etapes', {{ forloop.counter0 }})" :aria-pressed="fait('etapes', {{ forloop.counter0 }})"
+                            class="w-full flex items-start gap-4 text-left p-2 md:p-3 rounded-2xl transition cursor-pointer"
+                            :class="etapeEnCours === {{ forloop.counter0 }} ? 'bg-moutarde-50 ring-2 ring-moutarde-300' : (fait('etapes', {{ forloop.counter0 }}) ? 'opacity-55 hover:opacity-80' : 'hover:bg-creme-100')">
+                        <span class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center font-display font-bold text-white transition"
+                              :class="fait('etapes', {{ forloop.counter0 }}) ? 'bg-basilic-500' : 'bg-tomate-600'" aria-hidden="true">
+                            <span x-text="fait('etapes', {{ forloop.counter0 }}) ? '✓' : '{{ forloop.counter }}'">{{ forloop.counter }}</span>
+                        </span>
+                        <span class="pt-1.5 leading-relaxed text-[15px] md:text-base" :class="fait('etapes', {{ forloop.counter0 }}) && 'line-through'">{{ etape }}</span>
+                    </button>
+                </li>
                 {% endfor %}
-            </div>
-        </div>
-        {% endif %}
-
+            </ol>
+            <p class="text-xs text-cacao-600 mt-3" x-show="etapeEnCours !== -1">Touche une étape quand elle est faite : la suivante est surlignée.</p>
+            <p class="text-sm font-bold text-basilic-700 mt-3" x-show="etapeEnCours === -1" style="display: none;">🎉 C'est prêt, bon appétit&nbsp;!</p>
+            {% else %}
+            <p class="text-sm text-cacao-600 italic">Aucune étape renseignée.</p>
+            {% endif %}
+        </section>
     </div>
 
-    <div class="bg-gray-50 px-6 py-4 flex justify-center items-center gap-4">
-        <a href="{% url 'recette_modifier' pk=recette.pk %}" class="text-white font-bold rounded bg-blue-600 hover:bg-blue-800 px-4 py-2">
-            Modifier cette recette
-        </a>
-        <a href="{% url 'recette_supprimer' pk=recette.pk %}" class="text-red-600 font-medium hover:text-red-800 px-4 py-2">
-            Supprimer
-        </a>
+    <div class="text-center mt-8">
+        <a href="{% url 'recette_supprimer' pk=recette.pk %}" class="btn btn-danger text-xs">🗑️ Supprimer cette recette</a>
     </div>
-
 </div>
+{% endwith %}
 {% endblock %}
